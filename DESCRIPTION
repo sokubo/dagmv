@@ -1,0 +1,26 @@
+Package: dagmv
+Title: Causally Disciplined Multiverse Analysis
+Version: 0.1.0
+Authors@R:
+    person(given = "TODO-GIVEN", family = "TODO-FAMILY",
+           email = "sokubo.statci@gmail.com", role = c("aut", "cre"))
+Description: Tools for DAG-informed multiverse and model robustness analysis
+    in the tradition of Young and Holsteen (2017) and Munoz and Young (2018),
+    disciplined by the good/bad-controls logic of Cinelli, Forney and Pearl
+    (2024). Enumerate candidate causal graphs (DAGs), classify each candidate
+    control variable as required, forbidden, or optional under each graph,
+    run the multiverse of valid specifications within each graph, and
+    decompose the distribution of treatment-effect estimates into within-DAG
+    (sampling and specification) and between-DAG (structural) components.
+    The core has no compiled or heavy dependencies: DAG parsing,
+    d-separation, and the generalized adjustment criterion are implemented
+    in base R. NOTE: package name is provisional pending a CRAN name check
+    and a courtesy note to the 'mrobust' (Stata) authors.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Depends: R (>= 4.1)
+Imports: stats, utils
+Suggests: ggplot2, fixest, dagitty, MASS, knitr, rmarkdown, testthat (>= 3.0.0)
+VignetteBuilder: knitr
+URL: https://github.com/TODO/dagmv
+RoxygenNote: 7.3.1

@@ -1,0 +1,12 @@
+url: ~   # set after GitHub Pages is enabled
+template:
+  bootstrap: 5
+reference:
+  - title: DAG engine
+    contents: [dag_parse, dag_nodes, dag_ancestors, dag_descendants,
+               dag_dsep, forbidden_set, adjustment_valid]
+  - title: Disciplined multiverse
+    contents: [mv_specs, mv_classify, mv_run, mv_decompose, mv_plot]
+articles:
+  - title: Get started
+    contents: [disciplined-multiverse]

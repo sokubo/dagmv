@@ -1,0 +1,90 @@
+---
+title: "The causally disciplined multiverse in five minutes"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{The causally disciplined multiverse in five minutes}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+set.seed(1)
+```
+
+Multiverse analysis reports an effect across all plausible
+specifications. But when the *role* of a control is contested —
+confounder to one camp, mediator or collider to another — the pooled
+multiverse averages answers to different causal questions. `dagmv`
+disciplines the multiverse with candidate DAGs.
+
+## A contested data-generating process
+
+We simulate a world where the true total effect of `X` on `Y` is 0.5,
+`Z3` is an M-collider, and `Z4` is a mediator — but the analyst's
+literature disagrees about both.
+
+```{r}
+library(dagmv)
+n  <- 2000
+U1 <- rnorm(n); U2 <- rnorm(n)
+Z1 <- rnorm(n); Z2 <- rnorm(n); Z5 <- rnorm(n)
+Z3 <- U1 + U2 + rnorm(n, sd = 0.7)
+X  <- 0.8 * Z1 + 0.5 * Z5 + 0.6 * U1 + rnorm(n)
+Z4 <- 0.6 * X + rnorm(n)
+Y  <- 0.2 * X + 0.5 * Z4 + 0.7 * Z1 + 0.6 * Z2 + 0.6 * U2 + rnorm(n)
+d  <- data.frame(X, Y, Z1, Z2, Z3, Z4, Z5)
+```
+
+## Step 1: encode the disagreement as candidate graphs
+
+```{r}
+dags <- list(
+  "G1: Z3 collider / Z4 mediator" =
+    "dag { U1 [latent] ; U2 [latent] ; U1 -> Z3 ; U2 -> Z3 ; U1 -> X ;
+           U2 -> Y ; Z1 -> X ; Z1 -> Y ; Z2 -> Y ; Z5 -> X ;
+           X -> Z4 ; Z4 -> Y ; X -> Y }",
+  "G2: Z3 confounder / Z4 mediator" =
+    "dag { Z3 -> X ; Z3 -> Y ; Z1 -> X ; Z1 -> Y ; Z2 -> Y ; Z5 -> X ;
+           X -> Z4 ; Z4 -> Y ; X -> Y }",
+  "G3: Z3 collider / Z4 confounder" =
+    "dag { U1 [latent] ; U2 [latent] ; U1 -> Z3 ; U2 -> Z3 ; U1 -> X ;
+           U2 -> Y ; Z1 -> X ; Z1 -> Y ; Z2 -> Y ; Z5 -> X ;
+           Z4 -> X ; Z4 -> Y ; X -> Y }",
+  "G4: Z3 confounder / Z4 confounder" =
+    "dag { Z3 -> X ; Z3 -> Y ; Z1 -> X ; Z1 -> Y ; Z2 -> Y ; Z5 -> X ;
+           Z4 -> X ; Z4 -> Y ; X -> Y }")
+controls <- c("Z1", "Z2", "Z3", "Z4", "Z5")
+```
+
+## Step 2: what does each world require, forbid, allow?
+
+```{r}
+mv_classify(dag_parse(dags[[1]]), controls, "X", "Y")
+mv_classify(dag_parse(dags[[4]]), controls, "X", "Y")
+```
+
+## Step 3: run once, map validity, decompose
+
+```{r}
+fits <- mv_run(d, "Y", "X", controls, dags)
+dec  <- mv_decompose(fits)
+dec
+```
+
+The naive multiverse (all `r 2^5` control subsets) mixes tight,
+mutually incompatible answers. The structural share reported above
+says most of its spread is *disagreement about the world*, not
+specification noise — a dispute more specifications cannot settle.
+
+```{r, fig.width = 7, fig.height = 4, eval = requireNamespace("ggplot2", quietly = TRUE)}
+mv_plot(fits)
+```
+
+## Reading rules
+
+High structural share: report per-world estimates and seek design
+leverage (benchmarks, negative controls) — do not pool. Low share with
+tight within-world distributions: a finding robust in every world on
+the table. Low share with wide within-world distributions: genuine
+fragility that cannot be blamed on pooling bad controls.

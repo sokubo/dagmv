@@ -1,0 +1,9 @@
+citHeader("To cite dagmv in publications:")
+
+bibentry(
+  bibtype = "Misc",
+  title   = "dagmv: Causally Disciplined Multiverse Analysis",
+  author  = person("TODO", "Author"),
+  year    = "2026",
+  note    = "R package version 0.1.0; methods paper and JOSS paper in preparation"
+)
