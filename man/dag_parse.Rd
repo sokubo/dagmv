@@ -16,6 +16,12 @@ object of class "dagmv_dag": list(nodes, latent, edges, exposure, outcome).
 Accepts a minimal dagitty-compatible syntax:
   dag { U1 [latent]  Z1 -> X ; X -> Y ; Z1 -> Y ; U1 -> X }
 Node attributes recognized: [latent] (equivalently [unobserved]),
-[exposure], [outcome]. Edges: "->" and "<-", chains allowed
-("A -> B -> C"). Separators: newline or ";".
+[exposure], [outcome]; other attributes (e.g. pos="...") are ignored.
+Attributes may be attached to a stand-alone node declaration or to a
+node inside an edge statement ("A [exposure] -> Y [outcome]").
+Edges: "->" and "<-", chains allowed ("A -> B -> C"). Statements are
+separated by newline or ";"; as in dagitty, a node declaration may also
+be followed by an edge statement on the same line, separated only by
+whitespace ("U1 [latent]  Z1 -> X"). Bidirected ("<->") and undirected
+("--") edges are not supported and raise an error.
 }

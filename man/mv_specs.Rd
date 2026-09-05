@@ -4,7 +4,13 @@
 \alias{mv_specs}
 \title{Enumerate all subsets of candidate controls and their validity under a DAG.}
 \usage{
-mv_specs(g, controls, exposure = g$exposure, outcome = g$outcome)
+mv_specs(
+  g,
+  controls,
+  exposure = g$exposure,
+  outcome = g$outcome,
+  fixed = character(0)
+)
 }
 \arguments{
 \item{g}{a dagmv_dag.}
@@ -12,6 +18,11 @@ mv_specs(g, controls, exposure = g$exposure, outcome = g$outcome)
 \item{controls}{character vector of candidate ("questionable") controls.}
 
 \item{exposure, outcome}{node names (default: tagged in the DAG).}
+
+\item{fixed}{character vector of always-included covariates. Those that
+are nodes of \code{g} enter every adjustment set whose validity is
+evaluated; names that are not nodes of \code{g} (nuisance terms
+outside the graph) are ignored for admissibility.}
 }
 \value{
 data.frame: spec_id, spec (";"-collapsed control set), k, valid.

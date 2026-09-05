@@ -25,7 +25,11 @@ mv_run(
 \item{dags}{named list of DAG strings or dagmv_dag objects. Every DAG
 must tag or share the same exposure/outcome names.}
 
-\item{fixed}{character vector of always-included covariates (optional).}
+\item{fixed}{character vector of always-included covariates (optional).
+Fixed covariates that are nodes of a candidate DAG are part of the
+adjustment set when admissibility is evaluated under that DAG (e.g.
+baseline confounders); fixed terms that are not graph nodes (wave
+dummies, polynomial terms) only enter the regression.}
 
 \item{engine}{"lm", "negbin" (MASS::glm.nb, for count outcomes), or
 "feols" (fixest, for panel fixed effects).}
@@ -33,7 +37,11 @@ must tag or share the same exposure/outcome names.}
 \item{fe}{fixed-effects specification for feols (e.g. "pid + wave").}
 }
 \value{
-object of class "dagmv_mv".
+object of class "dagmv_mv": list(fits, validity, dags, roles,
+  identified, controls, fixed, exposure, outcome, engine). A DAG with no
+  admissible specification has an all-\code{FALSE} column in
+  \code{validity}, \code{identified = FALSE}, and roles
+  \code{"not identified"}; it is reported, not dropped.
 }
 \description{
 Fits each unique specification once, then maps validity per DAG.

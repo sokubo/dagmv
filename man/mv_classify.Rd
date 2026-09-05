@@ -4,7 +4,14 @@
 \alias{mv_classify}
 \title{Classify each candidate control as required / forbidden / optional.}
 \usage{
-mv_classify(g, controls, exposure = g$exposure, outcome = g$outcome)
+mv_classify(
+  g,
+  controls,
+  exposure = g$exposure,
+  outcome = g$outcome,
+  on_unidentified = c("flag", "error"),
+  fixed = character(0)
+)
 }
 \arguments{
 \item{g}{a dagmv_dag object (one candidate graph).}
@@ -12,11 +19,30 @@ mv_classify(g, controls, exposure = g$exposure, outcome = g$outcome)
 \item{controls}{character vector of candidate control names.}
 
 \item{exposure, outcome}{node names (default: as declared in the DAG).}
+
+\item{on_unidentified}{\code{"flag"} (default) or \code{"error"}.}
+
+\item{fixed}{always-included covariates; see \code{\link{mv_specs}}.}
 }
 \value{
-data.frame with columns \code{control} and \code{role}.
+data.frame with columns \code{control} and \code{role}, with
+  attributes \code{identified} (logical) and \code{n_valid} (number of
+  admissible subsets of the candidate pool).
 }
 \description{
 A control is \emph{required} if it appears in every valid subset,
 \emph{forbidden} if it appears in none, and \emph{optional} otherwise.
+The roles are derived from the family of admissible subsets of the
+candidate pool (evaluated with the generalized adjustment criterion for
+every subset); they are a summary of that family, not a substitute for
+it -- two graphs can share the same role labels and still license
+different sets.
+}
+\details{
+If no subset of the candidate pool is an admissible adjustment set, the
+effect is \emph{not identified by adjustment} within that pool under this
+graph. In that case (with the default \code{on_unidentified = "flag"})
+every role is reported as \code{"not identified"} and the attribute
+\code{identified} of the result is \code{FALSE}; the world is not
+silently dropped. Use \code{on_unidentified = "error"} to stop instead.
 }

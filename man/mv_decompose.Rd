@@ -11,13 +11,23 @@ mv_decompose(mv, weights = NULL, dag_cols = NULL)
 columns estimate, se and one logical validity column per DAG
 (colnames given in `dag_cols`).}
 
-\item{weights}{optional named numeric vector of DAG weights.}
+\item{weights}{optional named numeric vector of DAG weights (default:
+equal weights, 1/G each).}
 
 \item{dag_cols}{when \code{mv} is a data.frame, the names of its
 logical validity columns (one per DAG).}
 }
 \value{
-object of class "dagmv_decomp".
+object of class "dagmv_decomp": a list with elements
+  \code{per_dag} (data.frame: dag, n_specs, mean, sd_model, mean_se,
+  sign_stab, sig_rate, robust_ratio), \code{naive}, \code{weights}
+  (as supplied, normalised over all worlds), \code{weights_used}
+  (renormalised over identified worlds), \code{equal_weights},
+  \code{identified} (named logical), \code{unidentified} (character),
+  \code{single_spec} (worlds with exactly one admissible specification,
+  whose within-world variance is mechanically 0), \code{grand_mean},
+  \code{var_within}, \code{var_between}, \code{var_total},
+  \code{share_between}.
 }
 \description{
 Weighting: each DAG receives weight w_g (default equal); within a DAG,
@@ -28,4 +38,13 @@ variance, total = within + between, where
 The headline quantity is share_between = between / total: the share of
 multiverse variance attributable to disagreement about causal structure
 rather than to specification noise within any given structure.
+}
+\details{
+Worlds without an admissible set. A candidate DAG under which no
+specification is admissible (the effect is not identified by adjustment
+within the candidate pool) is \emph{kept} in \code{per_dag} with
+\code{n_specs = 0} and \code{NA} metrics, is listed in
+\code{unidentified}, and is excluded from the within/between
+decomposition, whose weights are renormalised over the identified worlds
+(\code{weights_used}). The print method reports this explicitly.
 }

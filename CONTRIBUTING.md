@@ -12,8 +12,9 @@ control subset, and the verdict you expected with a reference.
 
 **Contribute code.** Fork, branch, and open a pull request. Please:
 (1) keep the core dependency-free (base R only; heavier tools belong in
-optional engines or Suggests); (2) add a test to `tests/test-core.R`
-for any change to the admissibility engine — every test should encode a
+optional engines or Suggests); (2) add a test under `tests/testthat/`
+(or to the plain-R battery `tests/test-core.R`) for any change to the
+admissibility engine — every test should encode a
 verdict citable to the graphical-identification literature; (3) run
 `R CMD check` before submitting.
 

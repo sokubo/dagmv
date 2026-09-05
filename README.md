@@ -16,7 +16,7 @@ into **within-DAG** (sampling + specification noise) and **between-DAG**
 
 ```r
 # development version (repository URL to be finalized)
-# remotes::install_github("TODO/dagmv")
+# remotes::install_github("sokubo/dagmv")
 
 # from a local checkout
 # R CMD INSTALL pkg/dagmv
@@ -67,12 +67,29 @@ mv_plot(fits)
 
 ## Correctness
 
-`tests/test-core.R` contains a 16-test battery (back-door, M-bias,
-mediator, instrument, collider, latent restrictions, role
-classification), each encoding a textbook verdict. Run with:
+The admissibility engine evaluates the generalized adjustment criterion
+directly for every specification-world pair; it never enumerates from
+role labels. A candidate graph under which no subset of the candidate
+pool is admissible is reported as *not identified by adjustment*
+(`mv_classify()` returns `"not identified"` roles with attribute
+`identified = FALSE`; `mv_run()` and `mv_decompose()` keep the world with
+`n_specs = 0`, exclude it from the decomposition, and say so when
+printed) rather than being silently dropped.
+
+The regression cases are distributed with the versioned release in
+`tests/testthat/`: back-door adjustment, M-bias, mediators, instruments,
+colliders, a descendant of the exposure off the causal path, latent-variable
+restrictions, the role-label counterexample (same required/forbidden/
+optional labels, different admissible families), the mixed measurement
+world of the J1 application, and parser regressions. Randomised
+cross-checks on small DAGs compare `adjustment_valid()` with
+`dagitty::isAdjustmentSet()` (when dagitty is installed) and, without any
+extra package, with path-enumeration d-separation and with exact
+population OLS bias in random linear SEMs. The original plain-R battery
+(`tests/test-core.R`) is also run under testthat. Run everything with:
 
 ```r
-Rscript pkg/dagmv/tests/test-core.R
+testthat::test_local("pkg/dagmv")   # or R CMD check
 ```
 
 ## Citation

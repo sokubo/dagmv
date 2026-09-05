@@ -16,7 +16,9 @@ mv_plot(
 \item{stacked}{either a \code{dagmv_mv} object from \code{mv_run}, or a
 prebuilt data.frame with columns \code{estimate} and \code{dag}
 (the label \code{"naive"} marks the reference distribution) — the
-latter allows stacking several runs, e.g. Monte Carlo draws.}
+latter allows stacking several runs, e.g. Monte Carlo draws. A DAG
+with no admissible specification (not identified by adjustment) is
+drawn as an empty, labelled panel rather than omitted.}
 
 \item{true_effect}{optional vertical reference line.}
 
