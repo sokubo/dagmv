@@ -2,20 +2,28 @@
 % Please edit documentation in R/dag.R
 \name{dag_dsep}
 \alias{dag_dsep}
-\title{Test d-separation of x and y given S (moralization method).}
+\title{Test d-separation of two nodes given a set}
 \usage{
 dag_dsep(g, x, y, S = character(0))
 }
 \arguments{
-\item{g}{a dagmv_dag object.}
+\item{g}{a \code{dagmv_dag} object.}
 
 \item{x, y}{node names.}
 
 \item{S}{conditioning set (character vector, possibly empty).}
 }
 \value{
-logical: TRUE if x and y are d-separated given S.
+Logical: \code{TRUE} if \code{x} and \code{y} are d-separated
+  given \code{S}.
 }
 \description{
-Test d-separation of x and y given S (moralization method).
+Moralization method: restrict the graph to the ancestors of
+\code{x}, \code{y} and \code{S}, marry co-parents, drop directions,
+remove \code{S}, and test connectivity.
+}
+\examples{
+g <- dag_parse("dag { X -> C ; Y -> C }")
+dag_dsep(g, "X", "Y")        # TRUE: collider blocks the path
+dag_dsep(g, "X", "Y", "C")   # FALSE: conditioning on the collider opens it
 }

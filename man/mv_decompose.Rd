@@ -2,49 +2,80 @@
 % Please edit documentation in R/decompose.R
 \name{mv_decompose}
 \alias{mv_decompose}
-\title{Decompose the multiverse distribution of estimates.}
+\title{Decompose the multiverse distribution of estimates}
 \usage{
 mv_decompose(mv, weights = NULL, dag_cols = NULL)
 }
 \arguments{
-\item{mv}{a dagmv_mv object, or a data.frame of stacked fits with
-columns estimate, se and one logical validity column per DAG
-(colnames given in `dag_cols`).}
+\item{mv}{a \code{dagmv_mv} object from \code{\link{mv_run}}, or a
+data.frame of stacked fits with columns \code{estimate}, \code{se},
+optionally \code{p}, and one logical validity column per DAG (named in
+\code{dag_cols}).}
 
-\item{weights}{optional named numeric vector of DAG weights (default:
-equal weights, 1/G each).}
+\item{weights}{optional numeric vector of DAG weights, named by DAG or
+given in the order of the DAGs; normalised to sum to one. Default:
+equal weights.}
 
 \item{dag_cols}{when \code{mv} is a data.frame, the names of its
 logical validity columns (one per DAG).}
 }
 \value{
-object of class "dagmv_decomp": a list with elements
-  \code{per_dag} (data.frame: dag, n_specs, mean, sd_model, mean_se,
-  sign_stab, sig_rate, robust_ratio), \code{naive}, \code{weights}
-  (as supplied, normalised over all worlds), \code{weights_used}
-  (renormalised over identified worlds), \code{equal_weights},
-  \code{identified} (named logical), \code{unidentified} (character),
-  \code{single_spec} (worlds with exactly one admissible specification,
-  whose within-world variance is mechanically 0), \code{grand_mean},
-  \code{var_within}, \code{var_between}, \code{var_total},
-  \code{share_between}.
+An object of class \code{"dagmv_decomp"}: a list with elements
+  \code{per_dag} (data.frame: \code{dag, n_specs, mean, sd_model,
+  mean_se, sign_stab, sig_rate, robust_ratio}), \code{naive},
+  \code{weights} (as supplied, normalised over all worlds),
+  \code{weights_used} (renormalised over identified worlds),
+  \code{equal_weights}, \code{identified} (named logical),
+  \code{unidentified} (character), \code{single_spec} (worlds with
+  exactly one admissible specification, whose within-world variance is
+  mechanically 0), \code{grand_mean}, \code{var_within},
+  \code{var_between}, \code{var_total} and \code{share_between}.
 }
 \description{
-Weighting: each DAG receives weight w_g (default equal); within a DAG,
-each valid specification receives equal weight. By the law of total
-variance, total = within + between, where
-  within  = sum_g w_g Var_s(est | g)   (sampling + specification noise)
-  between = Var_g(mean_s(est | g))     (structural uncertainty).
-The headline quantity is share_between = between / total: the share of
-multiverse variance attributable to disagreement about causal structure
-rather than to specification noise within any given structure.
+Each candidate DAG \eqn{g} receives a weight \eqn{w_g} (equal by
+default); within a DAG, each admissible specification receives equal
+weight. By the law of total variance,
+\deqn{\mathrm{total} = \mathrm{within} + \mathrm{between},}
+where \eqn{\mathrm{within} = \sum_g w_g \mathrm{Var}_s(\hat\beta \mid g)}
+(sampling and specification noise inside a world) and
+\eqn{\mathrm{between} = \sum_g w_g (\bar\beta_g - \bar\beta)^2}
+(structural uncertainty). \eqn{\mathrm{Var}_s} is the variance over the
+admissible specifications with divisor \eqn{n_g}, so that the identity
+holds exactly; \code{sd_model} in \code{per_dag} is the sample standard
+deviation (divisor \eqn{n_g - 1}) as in Young and Holsteen (2017). The
+headline quantity is \code{share_between = between / total}: the share
+of multiverse variance attributable to disagreement about causal
+structure rather than to specification noise within any one structure.
 }
 \details{
-Worlds without an admissible set. A candidate DAG under which no
-specification is admissible (the effect is not identified by adjustment
-within the candidate pool) is \emph{kept} in \code{per_dag} with
-\code{n_specs = 0} and \code{NA} metrics, is listed in
-\code{unidentified}, and is excluded from the within/between
-decomposition, whose weights are renormalised over the identified worlds
-(\code{weights_used}). The print method reports this explicitly.
+Per-DAG metrics follow Young and Holsteen (2017): \code{mean},
+\code{sd_model} (modelling distribution), \code{mean_se} (mean sampling
+standard error), \code{sign_stab} (share of estimates with the sign of
+the mean), \code{sig_rate} (share with \eqn{p < 0.05}) and
+\code{robust_ratio} (mean divided by the total standard error
+\eqn{\sqrt{\overline{se^2} + sd_{model}^2}}). \code{naive} reports the
+same metrics over all specifications pooled, ignoring the graphs.
+
+A candidate DAG under which no specification is admissible (the effect
+is not identified by adjustment within the candidate pool) is kept in
+\code{per_dag} with \code{n_specs = 0} and \code{NA} metrics, is listed
+in \code{unidentified}, and is excluded from the decomposition, whose
+weights are renormalised over the identified worlds
+(\code{weights_used}). The print method reports this.
+}
+\examples{
+# a hand-checkable input: two worlds, two admissible specifications each
+fits <- data.frame(estimate = c(1, 3, 10, 20, 0), se = c(1, 1, 2, 2, 5),
+                   A = c(TRUE, TRUE, FALSE, FALSE, FALSE),
+                   B = c(FALSE, FALSE, TRUE, TRUE, FALSE))
+dec <- mv_decompose(fits, dag_cols = c("A", "B"))
+dec$var_within    # (1 + 25) / 2 = 13
+dec$var_between   # ((2 - 8.5)^2 + (15 - 8.5)^2) / 2 = 42.25
+dec
+mv_decompose(fits, dag_cols = c("A", "B"), weights = c(A = 3, B = 1))
+}
+\references{
+Young, C. and Holsteen, K. (2017). Model uncertainty and robustness: a
+computational framework for multimodel analysis. \emph{Sociological
+Methods & Research}, 46(1), 3-40.
 }

@@ -2,32 +2,55 @@
 % Please edit documentation in R/plot.R
 \name{mv_plot}
 \alias{mv_plot}
-\title{Faceted density plot of the multiverse distribution by candidate DAG.}
+\title{Faceted density plot of the multiverse distribution by candidate DAG}
 \usage{
 mv_plot(
   stacked,
   true_effect = NULL,
+  min_density = 5,
   fill = "#2a78d6",
   ref_col = "#898781",
   ink = "#0b0b0b"
 )
 }
 \arguments{
-\item{stacked}{either a \code{dagmv_mv} object from \code{mv_run}, or a
-prebuilt data.frame with columns \code{estimate} and \code{dag}
-(the label \code{"naive"} marks the reference distribution) — the
-latter allows stacking several runs, e.g. Monte Carlo draws. A DAG
-with no admissible specification (not identified by adjustment) is
-drawn as an empty, labelled panel rather than omitted.}
+\item{stacked}{either a \code{dagmv_mv} object from \code{\link{mv_run}},
+or a prebuilt data.frame with columns \code{estimate} and \code{dag}
+in which the label \code{"naive"} marks the reference distribution;
+the latter allows several runs (for example Monte Carlo draws) to be
+stacked. A DAG with no admissible specification (not identified by
+adjustment) is drawn as an empty, labelled panel rather than omitted.}
 
 \item{true_effect}{optional vertical reference line.}
 
-\item{fill, ref_col, ink}{colors.}
+\item{min_density}{smallest number of admissible specifications for
+which a density is drawn (default 5).}
+
+\item{fill, ref_col, ink}{colours of the per-DAG densities, the naive
+outline and the reference line.}
 }
 \value{
-a ggplot object.
+A ggplot object.
 }
 \description{
-Draws each candidate DAG's valid-specification distribution with the
-naive all-specifications distribution as a reference outline.
+Draws, for each candidate DAG, the distribution of estimates over its
+admissible specifications (filled), with the naive all-specifications
+distribution as a reference outline in every panel. Individual
+estimates are marked on the axis. A world with fewer than
+\code{min_density} admissible specifications is drawn as vertical lines
+at its estimates rather than as a density. Requires ggplot2 (>= 3.4.0).
+}
+\examples{
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  set.seed(1)
+  n <- 500
+  Z <- rnorm(n); X <- 0.8 * Z + rnorm(n); M <- 0.5 * X + rnorm(n)
+  Y <- X + 0.7 * Z + 0.6 * M + rnorm(n)
+  d <- data.frame(Y, X, Z, M)
+  dags <- list(confounder = "dag { Z -> X ; Z -> Y ; X -> M -> Y ; P -> Y }",
+               collider   = "dag { X -> Z ; Y -> Z ; X -> M -> Y ; P -> Y }")
+  d$P <- rnorm(n)
+  mv <- mv_run(d, "Y", "X", c("Z", "M", "P"), dags)
+  mv_plot(mv, true_effect = 1.3)
+}
 }

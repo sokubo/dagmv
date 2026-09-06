@@ -15,7 +15,7 @@ sim_data <- function(n = 400, seed = 1) {
 dags3 <- list(
   G_bd  = "dag { Z -> X ; Z -> Y ; X -> M -> Y ; X -> C ; Y -> C }",
   G_alt = "dag { X -> Z ; Z -> Y ; X -> M -> Y ; X -> C ; Y -> C }",
-  G_lat = "dag { U [latent]  U -> X ; U -> Y ; X -> M -> Y ; X -> C ; Y -> C }"
+  G_lat = "dag { U [latent]  U -> X ; U -> Y ; Z -> Y ; X -> M -> Y ; X -> C ; Y -> C }"
 )
 per_dag_cols <- c("dag", "n_specs", "mean", "sd_model", "mean_se",
                   "sign_stab", "sig_rate", "robust_ratio")

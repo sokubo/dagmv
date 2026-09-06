@@ -1,25 +1,38 @@
-# dag.R — dependency-free DAG parsing, graph operations, d-separation,
-# and the generalized adjustment criterion (Shpitser, VanderWeele & Robins
-# 2010; Perkovic et al. 2018) for a point exposure and a single outcome.
+# dag.R: DAG parsing, graph operations, d-separation, and the generalized
+# adjustment criterion (Shpitser, VanderWeele & Robins 2010; Perkovic et
+# al. 2018) for a point exposure and a single outcome. Base R only.
 
-#' Parse a dagitty-style DAG string.
+#' Parse a dagitty-style DAG string
 #'
-#' Accepts a minimal dagitty-compatible syntax:
-#'   dag { U1 [latent]  Z1 -> X ; X -> Y ; Z1 -> Y ; U1 -> X }
-#' Node attributes recognized: [latent] (equivalently [unobserved]),
-#' [exposure], [outcome]; other attributes (e.g. pos="...") are ignored.
-#' Attributes may be attached to a stand-alone node declaration or to a
-#' node inside an edge statement ("A [exposure] -> Y [outcome]").
-#' Edges: "->" and "<-", chains allowed ("A -> B -> C"). Statements are
-#' separated by newline or ";"; as in dagitty, a node declaration may also
-#' be followed by an edge statement on the same line, separated only by
-#' whitespace ("U1 [latent]  Z1 -> X"). Bidirected ("<->") and undirected
-#' ("--") edges are not supported and raise an error.
+#' Accepts a subset of the dagitty syntax:
+#' \preformatted{dag { U1 [latent]  Z1 -> X ; X -> Y ; Z1 -> Y ; U1 -> X }}
+#' Node attributes recognised: \code{[latent]} (equivalently
+#' \code{[unobserved]}), \code{[exposure]}, \code{[outcome]}; other
+#' attributes (for example \code{pos="..."}) are ignored. Attributes may be
+#' attached to a stand-alone node declaration or to a node inside an edge
+#' statement (\code{A [exposure] -> Y [outcome]}). Edges are \code{->} and
+#' \code{<-}; chains are allowed (\code{A -> B -> C}). Statements are
+#' separated by a newline or \code{;}. As in dagitty, a node declaration may
+#' also be followed by an edge statement on the same line, separated only by
+#' whitespace (\code{U1 [latent]  Z1 -> X}). Unquoted node names may contain
+#' letters, digits, \code{.} and \code{_}; any other name must be quoted.
+#' Bidirected (\code{<->}) and undirected (\code{--}) edges are not
+#' supported and raise an error, as do self-loops and directed cycles.
 #'
 #' @param text character scalar, the DAG description.
-#' @return object of class "dagmv_dag": list(nodes, latent, edges, exposure, outcome).
+#' @return An object of class \code{"dagmv_dag"}: a list with elements
+#'   \code{nodes}, \code{latent}, \code{edges} (two-column character
+#'   matrix, \code{from} and \code{to}), \code{exposure} and \code{outcome}
+#'   (\code{NA} when not tagged).
+#' @examples
+#' g <- dag_parse("dag { U [latent] ; U -> Z ; Z -> X ; U -> Y ; X -> Y }")
+#' g
+#' dag_nodes(g, observed_only = TRUE)
+#' dag_parse("dag { X [exposure] -> Y [outcome] ; Z -> X ; Z -> Y }")$exposure
 #' @export
 dag_parse <- function(text) {
+  if (!is.character(text) || length(text) != 1L || is.na(text))
+    stop("`text` must be a single character string.")
   body <- sub("^\\s*dag\\s*\\{", "", trimws(text))
   body <- sub("\\}\\s*$", "", body)
   stmts <- unlist(strsplit(body, "[;\n]"))
@@ -94,7 +107,14 @@ dag_parse <- function(text) {
              trimws(seg), "'.")
       attrs[length(attrs)] <- paste(attrs[length(attrs)], tk)
     } else {
-      nm <- if (startsWith(tk, '"')) substr(tk, 2, nchar(tk) - 1) else tk
+      if (startsWith(tk, '"')) {
+        nm <- substr(tk, 2, nchar(tk) - 1)
+      } else {
+        if (!grepl("^[A-Za-z0-9_.]+$", tk))
+          stop("Invalid node name '", tk, "' in '", trimws(seg),
+               "': unquoted names may contain only letters, digits, '.' and '_'.")
+        nm <- tk
+      }
       names_ <- c(names_, nm); attrs <- c(attrs, "")
     }
   }
@@ -110,11 +130,15 @@ print.dagmv_dag <- function(x, ...) {
   invisible(x)
 }
 
-#' List the nodes of a parsed DAG.
+#' List the nodes of a parsed DAG
 #'
-#' @param g a dagmv_dag object from \code{dag_parse}.
-#' @param observed_only if TRUE, drop nodes declared \code{[latent]}.
-#' @return character vector of node names.
+#' @param g a \code{dagmv_dag} object from \code{\link{dag_parse}}.
+#' @param observed_only if \code{TRUE}, drop nodes declared \code{[latent]}.
+#' @return Character vector of node names.
+#' @examples
+#' g <- dag_parse("dag { U [latent] ; U -> X ; U -> Y ; X -> Y }")
+#' dag_nodes(g)
+#' dag_nodes(g, observed_only = TRUE)
 #' @export
 dag_nodes <- function(g, observed_only = FALSE) {
   if (observed_only) setdiff(g$nodes, g$latent) else g$nodes
@@ -132,24 +156,36 @@ dag_nodes <- function(g, observed_only = FALSE) {
   out
 }
 
-#' Ancestors of a node set (inclusive of the set itself).
+.check_nodes <- function(g, v, what) {
+  bad <- setdiff(v, g$nodes)
+  if (length(bad))
+    stop(what, " not in the DAG: ", paste(bad, collapse = ", "), ".")
+  invisible(TRUE)
+}
+
+#' Ancestors of a node set
 #'
-#' @param g a dagmv_dag object.
+#' @param g a \code{dagmv_dag} object.
 #' @param v character vector of node names.
-#' @param inclusive include \code{v} itself.
-#' @return character vector of node names.
+#' @param inclusive include \code{v} itself (default \code{TRUE}).
+#' @return Character vector of node names.
+#' @examples
+#' g <- dag_parse("dag { A -> B -> C ; D -> C }")
+#' dag_ancestors(g, "C")
+#' dag_descendants(g, "A", inclusive = FALSE)
 #' @export
 dag_ancestors <- function(g, v, inclusive = TRUE) {
   a <- .reach(g, v, .parents)
   if (inclusive) a else setdiff(a, v)
 }
 
-#' Descendants of a node set (inclusive by default).
+#' Descendants of a node set
 #'
-#' @param g a dagmv_dag object.
-#' @param v character vector of node names.
-#' @param inclusive include \code{v} itself.
-#' @return character vector of node names.
+#' @inheritParams dag_ancestors
+#' @return Character vector of node names.
+#' @examples
+#' g <- dag_parse("dag { A -> B -> C ; D -> C }")
+#' dag_descendants(g, "A")
 #' @export
 dag_descendants <- function(g, v, inclusive = TRUE) {
   d <- .reach(g, v, .children)
@@ -158,20 +194,30 @@ dag_descendants <- function(g, v, inclusive = TRUE) {
 
 .has_cycle <- function(g) {
   for (v in g$nodes)
-    if (v %in% dag_descendants(g, .children(g, v), inclusive = TRUE) &&
-        length(.children(g, v)))
-      if (v %in% .reach(g, .children(g, v), .children)) return(TRUE)
+    if (v %in% dag_descendants(g, .children(g, v), inclusive = TRUE))
+      return(TRUE)
   FALSE
 }
 
-#' Test d-separation of x and y given S (moralization method).
+#' Test d-separation of two nodes given a set
 #'
-#' @param g a dagmv_dag object.
+#' Moralization method: restrict the graph to the ancestors of
+#' \code{x}, \code{y} and \code{S}, marry co-parents, drop directions,
+#' remove \code{S}, and test connectivity.
+#'
+#' @param g a \code{dagmv_dag} object.
 #' @param x,y node names.
 #' @param S conditioning set (character vector, possibly empty).
-#' @return logical: TRUE if x and y are d-separated given S.
+#' @return Logical: \code{TRUE} if \code{x} and \code{y} are d-separated
+#'   given \code{S}.
+#' @examples
+#' g <- dag_parse("dag { X -> C ; Y -> C }")
+#' dag_dsep(g, "X", "Y")        # TRUE: collider blocks the path
+#' dag_dsep(g, "X", "Y", "C")   # FALSE: conditioning on the collider opens it
 #' @export
 dag_dsep <- function(g, x, y, S = character(0)) {
+  S <- unique(as.character(S))
+  .check_nodes(g, c(x, y, S), "Node(s)")
   A <- dag_ancestors(g, unique(c(x, y, S)), inclusive = TRUE)
   E <- g$edges[g$edges[, 1] %in% A & g$edges[, 2] %in% A, , drop = FALSE]
   und <- rbind(E, E[, 2:1, drop = FALSE])
@@ -184,7 +230,7 @@ dag_dsep <- function(g, x, y, S = character(0)) {
   }
   keep <- setdiff(A, S)
   und <- und[und[, 1] %in% keep & und[, 2] %in% keep, , drop = FALSE]
-  # BFS from x
+  # breadth-first search from x
   seen <- x; frontier <- x
   while (length(frontier)) {
     nxt <- setdiff(unique(und[und[, 1] %in% frontier, 2]), seen)
@@ -194,12 +240,13 @@ dag_dsep <- function(g, x, y, S = character(0)) {
   TRUE
 }
 
-# Causal nodes: nodes != x on a proper causal path from x to y.
+# Causal nodes: nodes other than x on a proper causal path from x to y.
 .causal_nodes <- function(g, x, y) {
   setdiff(intersect(dag_descendants(g, x, TRUE), dag_ancestors(g, y, TRUE)), x)
 }
 
-# Proper back-door graph: remove first edges of proper causal paths out of x.
+# Proper back-door graph: remove the first edge of every proper causal
+# path out of x.
 .pbd_graph <- function(g, x, y) {
   cn <- .causal_nodes(g, x, y)
   drop <- g$edges[, 1] == x & g$edges[, 2] %in% cn
@@ -207,14 +254,24 @@ dag_dsep <- function(g, x, y, S = character(0)) {
   g2
 }
 
-#' Forbidden set for covariate adjustment (Perkovic et al. 2018).
+#' Forbidden set for covariate adjustment
 #'
-#' Descendants of nodes on proper causal paths from exposure to outcome,
-#' plus the exposure itself.
+#' The descendants of the nodes on proper causal paths from the exposure to
+#' the outcome, plus the exposure itself (Perkovic et al. 2018). No valid
+#' adjustment set may contain a forbidden node. A descendant of the
+#' exposure that lies on no causal path is not forbidden.
 #'
-#' @param g a dagmv_dag object.
-#' @param exposure,outcome node names (default: as declared in the DAG).
-#' @return character vector of node names.
+#' @param g a \code{dagmv_dag} object.
+#' @param exposure,outcome node names (default: as tagged in the DAG).
+#' @return Character vector of node names.
+#' @references
+#' Perkovic, E., Textor, J., Kalisch, M. and Maathuis, M. H. (2018).
+#' Complete graphical characterization and construction of adjustment sets
+#' in Markov equivalence classes of ancestral graphs. \emph{Journal of
+#' Machine Learning Research}, 18(220), 1-62.
+#' @examples
+#' g <- dag_parse("dag { X -> M -> Y ; M -> D ; X -> Z }")
+#' forbidden_set(g, "X", "Y")   # M, D, Y, X; not Z
 #' @export
 forbidden_set <- function(g, exposure = g$exposure, outcome = g$outcome) {
   .check_xy(g, exposure, outcome)
@@ -237,18 +294,53 @@ forbidden_set <- function(g, exposure = g$exposure, outcome = g$outcome) {
   invisible(TRUE)
 }
 
-#' Is S a valid adjustment set? (generalized adjustment criterion)
+# Precompute the graph-level quantities of the generalized adjustment
+# criterion once, and return a function testing candidate sets against
+# them. Used by mv_specs(), where thousands of sets are tested per graph.
+.adjustment_tester <- function(g, exposure, outcome) {
+  .check_xy(g, exposure, outcome)
+  forb <- forbidden_set(g, exposure, outcome)
+  obs  <- dag_nodes(g, observed_only = TRUE)
+  gp   <- .pbd_graph(g, exposure, outcome)
+  function(S) {
+    S <- unique(as.character(S))
+    if (any(S %in% c(exposure, outcome))) return(FALSE)
+    if (length(setdiff(S, obs))) return(FALSE)
+    if (length(intersect(S, forb))) return(FALSE)
+    dag_dsep(gp, exposure, outcome, S)
+  }
+}
+
+#' Is a set a valid adjustment set?
 #'
-#' @param g a dagmv_dag object.
+#' Evaluates the generalized adjustment criterion (Shpitser, VanderWeele
+#' and Robins 2010; Perkovic et al. 2018) for the total effect of
+#' \code{exposure} on \code{outcome}: \code{S} is valid if it contains no
+#' forbidden node (see \code{\link{forbidden_set}}) and d-separates the
+#' exposure from the outcome in the proper back-door graph. A set that
+#' contains a latent node, the exposure, the outcome, or a name that is not
+#' a node of the DAG is never valid.
+#'
+#' @param g a \code{dagmv_dag} object.
 #' @param S candidate adjustment set (character vector, possibly empty).
-#' @param exposure,outcome node names (default: as declared in the DAG).
-#' @return logical.
+#' @param exposure,outcome node names (default: as tagged in the DAG).
+#' @return Logical.
+#' @references
+#' Shpitser, I., VanderWeele, T. and Robins, J. M. (2010). On the validity
+#' of covariate adjustment for estimating causal effects. In
+#' \emph{Proceedings of the 26th Conference on Uncertainty in Artificial
+#' Intelligence}, 527-536.
+#'
+#' Perkovic, E., Textor, J., Kalisch, M. and Maathuis, M. H. (2018).
+#' Complete graphical characterization and construction of adjustment sets
+#' in Markov equivalence classes of ancestral graphs. \emph{Journal of
+#' Machine Learning Research}, 18(220), 1-62.
+#' @examples
+#' g <- dag_parse("dag { Z -> X ; Z -> Y ; X -> M -> Y }")
+#' adjustment_valid(g, "Z", "X", "Y")            # TRUE
+#' adjustment_valid(g, character(0), "X", "Y")   # FALSE: back-door path open
+#' adjustment_valid(g, c("Z", "M"), "X", "Y")    # FALSE: M is a mediator
 #' @export
 adjustment_valid <- function(g, S, exposure = g$exposure, outcome = g$outcome) {
-  .check_xy(g, exposure, outcome)
-  S <- setdiff(S, character(0))
-  if (any(S %in% c(exposure, outcome))) return(FALSE)
-  if (length(setdiff(S, dag_nodes(g, observed_only = TRUE)))) return(FALSE)
-  if (length(intersect(S, forbidden_set(g, exposure, outcome)))) return(FALSE)
-  dag_dsep(.pbd_graph(g, exposure, outcome), exposure, outcome, S)
+  .adjustment_tester(g, exposure, outcome)(S)
 }

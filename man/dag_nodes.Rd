@@ -2,18 +2,23 @@
 % Please edit documentation in R/dag.R
 \name{dag_nodes}
 \alias{dag_nodes}
-\title{List the nodes of a parsed DAG.}
+\title{List the nodes of a parsed DAG}
 \usage{
 dag_nodes(g, observed_only = FALSE)
 }
 \arguments{
-\item{g}{a dagmv_dag object from \code{dag_parse}.}
+\item{g}{a \code{dagmv_dag} object from \code{\link{dag_parse}}.}
 
-\item{observed_only}{if TRUE, drop nodes declared \code{[latent]}.}
+\item{observed_only}{if \code{TRUE}, drop nodes declared \code{[latent]}.}
 }
 \value{
-character vector of node names.
+Character vector of node names.
 }
 \description{
-List the nodes of a parsed DAG.
+List the nodes of a parsed DAG
+}
+\examples{
+g <- dag_parse("dag { U [latent] ; U -> X ; U -> Y ; X -> Y }")
+dag_nodes(g)
+dag_nodes(g, observed_only = TRUE)
 }

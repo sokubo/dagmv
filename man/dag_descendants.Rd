@@ -2,20 +2,24 @@
 % Please edit documentation in R/dag.R
 \name{dag_descendants}
 \alias{dag_descendants}
-\title{Descendants of a node set (inclusive by default).}
+\title{Descendants of a node set}
 \usage{
 dag_descendants(g, v, inclusive = TRUE)
 }
 \arguments{
-\item{g}{a dagmv_dag object.}
+\item{g}{a \code{dagmv_dag} object.}
 
 \item{v}{character vector of node names.}
 
-\item{inclusive}{include \code{v} itself.}
+\item{inclusive}{include \code{v} itself (default \code{TRUE}).}
 }
 \value{
-character vector of node names.
+Character vector of node names.
 }
 \description{
-Descendants of a node set (inclusive by default).
+Descendants of a node set
+}
+\examples{
+g <- dag_parse("dag { A -> B -> C ; D -> C }")
+dag_descendants(g, "A")
 }

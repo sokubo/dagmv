@@ -2,7 +2,7 @@
 % Please edit documentation in R/multiverse.R
 \name{mv_classify}
 \alias{mv_classify}
-\title{Classify each candidate control as required / forbidden / optional.}
+\title{Classify each candidate control as required, forbidden or optional}
 \usage{
 mv_classify(
   g,
@@ -14,35 +14,45 @@ mv_classify(
 )
 }
 \arguments{
-\item{g}{a dagmv_dag object (one candidate graph).}
+\item{g}{a \code{dagmv_dag} object (one candidate graph).}
 
-\item{controls}{character vector of candidate control names.}
+\item{controls}{character vector of candidate control names; each must
+be a node of \code{g}.}
 
-\item{exposure, outcome}{node names (default: as declared in the DAG).}
+\item{exposure, outcome}{node names (default: as tagged in the DAG).}
 
 \item{on_unidentified}{\code{"flag"} (default) or \code{"error"}.}
 
 \item{fixed}{always-included covariates; see \code{\link{mv_specs}}.}
 }
 \value{
-data.frame with columns \code{control} and \code{role}, with
+A data.frame with columns \code{control} and \code{role}, and
   attributes \code{identified} (logical) and \code{n_valid} (number of
   admissible subsets of the candidate pool).
 }
 \description{
-A control is \emph{required} if it appears in every valid subset,
-\emph{forbidden} if it appears in none, and \emph{optional} otherwise.
-The roles are derived from the family of admissible subsets of the
-candidate pool (evaluated with the generalized adjustment criterion for
-every subset); they are a summary of that family, not a substitute for
-it -- two graphs can share the same role labels and still license
-different sets.
+A control is \emph{required} if it appears in every valid subset of the
+candidate pool, \emph{forbidden} if it appears in none, and
+\emph{optional} otherwise. The roles summarise the family of admissible
+subsets (each subset is evaluated with the generalized adjustment
+criterion); they do not replace it: two graphs can share the same role
+labels and still license different sets.
 }
 \details{
 If no subset of the candidate pool is an admissible adjustment set, the
 effect is \emph{not identified by adjustment} within that pool under this
-graph. In that case (with the default \code{on_unidentified = "flag"})
-every role is reported as \code{"not identified"} and the attribute
+graph. With the default \code{on_unidentified = "flag"} every role is
+then reported as \code{"not identified"} and the attribute
 \code{identified} of the result is \code{FALSE}; the world is not
 silently dropped. Use \code{on_unidentified = "error"} to stop instead.
+}
+\examples{
+g <- dag_parse("dag { Z -> X ; Z -> Y ; X -> M -> Y ; P -> Y }")
+mv_classify(g, c("Z", "M", "P"), "X", "Y")
+
+# latent confounding: nothing in the pool identifies the effect
+g2 <- dag_parse("dag { U [latent] ; U -> X ; U -> Y ; X -> Y ; P -> Y }")
+cl <- mv_classify(g2, "P", "X", "Y")
+cl
+attr(cl, "identified")
 }

@@ -1,49 +1,84 @@
-# decompose.R — within/between-DAG decomposition of the multiverse
+# decompose.R: within/between-DAG decomposition of the multiverse
 # distribution, plus Young & Holsteen (2017)-style robustness metrics
 # computed both naively (all specifications) and per DAG.
 
-#' Decompose the multiverse distribution of estimates.
+#' Decompose the multiverse distribution of estimates
 #'
-#' Weighting: each DAG receives weight w_g (default equal); within a DAG,
-#' each valid specification receives equal weight. By the law of total
-#' variance, total = within + between, where
-#'   within  = sum_g w_g Var_s(est | g)   (sampling + specification noise)
-#'   between = Var_g(mean_s(est | g))     (structural uncertainty).
-#' The headline quantity is share_between = between / total: the share of
-#' multiverse variance attributable to disagreement about causal structure
-#' rather than to specification noise within any given structure.
+#' Each candidate DAG \eqn{g} receives a weight \eqn{w_g} (equal by
+#' default); within a DAG, each admissible specification receives equal
+#' weight. By the law of total variance,
+#' \deqn{\mathrm{total} = \mathrm{within} + \mathrm{between},}
+#' where \eqn{\mathrm{within} = \sum_g w_g \mathrm{Var}_s(\hat\beta \mid g)}
+#' (sampling and specification noise inside a world) and
+#' \eqn{\mathrm{between} = \sum_g w_g (\bar\beta_g - \bar\beta)^2}
+#' (structural uncertainty). \eqn{\mathrm{Var}_s} is the variance over the
+#' admissible specifications with divisor \eqn{n_g}, so that the identity
+#' holds exactly; \code{sd_model} in \code{per_dag} is the sample standard
+#' deviation (divisor \eqn{n_g - 1}) as in Young and Holsteen (2017). The
+#' headline quantity is \code{share_between = between / total}: the share
+#' of multiverse variance attributable to disagreement about causal
+#' structure rather than to specification noise within any one structure.
 #'
-#' Worlds without an admissible set. A candidate DAG under which no
-#' specification is admissible (the effect is not identified by adjustment
-#' within the candidate pool) is \emph{kept} in \code{per_dag} with
-#' \code{n_specs = 0} and \code{NA} metrics, is listed in
-#' \code{unidentified}, and is excluded from the within/between
-#' decomposition, whose weights are renormalised over the identified worlds
-#' (\code{weights_used}). The print method reports this explicitly.
+#' Per-DAG metrics follow Young and Holsteen (2017): \code{mean},
+#' \code{sd_model} (modelling distribution), \code{mean_se} (mean sampling
+#' standard error), \code{sign_stab} (share of estimates with the sign of
+#' the mean), \code{sig_rate} (share with \eqn{p < 0.05}) and
+#' \code{robust_ratio} (mean divided by the total standard error
+#' \eqn{\sqrt{\overline{se^2} + sd_{model}^2}}). \code{naive} reports the
+#' same metrics over all specifications pooled, ignoring the graphs.
 #'
-#' @param mv a dagmv_mv object, or a data.frame of stacked fits with
-#'   columns estimate, se and one logical validity column per DAG
-#'   (colnames given in `dag_cols`).
-#' @param weights optional named numeric vector of DAG weights (default:
-#'   equal weights, 1/G each).
+#' A candidate DAG under which no specification is admissible (the effect
+#' is not identified by adjustment within the candidate pool) is kept in
+#' \code{per_dag} with \code{n_specs = 0} and \code{NA} metrics, is listed
+#' in \code{unidentified}, and is excluded from the decomposition, whose
+#' weights are renormalised over the identified worlds
+#' (\code{weights_used}). The print method reports this.
+#'
+#' @param mv a \code{dagmv_mv} object from \code{\link{mv_run}}, or a
+#'   data.frame of stacked fits with columns \code{estimate}, \code{se},
+#'   optionally \code{p}, and one logical validity column per DAG (named in
+#'   \code{dag_cols}).
+#' @param weights optional numeric vector of DAG weights, named by DAG or
+#'   given in the order of the DAGs; normalised to sum to one. Default:
+#'   equal weights.
 #' @param dag_cols when \code{mv} is a data.frame, the names of its
 #'   logical validity columns (one per DAG).
-#' @return object of class "dagmv_decomp": a list with elements
-#'   \code{per_dag} (data.frame: dag, n_specs, mean, sd_model, mean_se,
-#'   sign_stab, sig_rate, robust_ratio), \code{naive}, \code{weights}
-#'   (as supplied, normalised over all worlds), \code{weights_used}
-#'   (renormalised over identified worlds), \code{equal_weights},
-#'   \code{identified} (named logical), \code{unidentified} (character),
-#'   \code{single_spec} (worlds with exactly one admissible specification,
-#'   whose within-world variance is mechanically 0), \code{grand_mean},
-#'   \code{var_within}, \code{var_between}, \code{var_total},
-#'   \code{share_between}.
+#' @return An object of class \code{"dagmv_decomp"}: a list with elements
+#'   \code{per_dag} (data.frame: \code{dag, n_specs, mean, sd_model,
+#'   mean_se, sign_stab, sig_rate, robust_ratio}), \code{naive},
+#'   \code{weights} (as supplied, normalised over all worlds),
+#'   \code{weights_used} (renormalised over identified worlds),
+#'   \code{equal_weights}, \code{identified} (named logical),
+#'   \code{unidentified} (character), \code{single_spec} (worlds with
+#'   exactly one admissible specification, whose within-world variance is
+#'   mechanically 0), \code{grand_mean}, \code{var_within},
+#'   \code{var_between}, \code{var_total} and \code{share_between}.
+#' @references
+#' Young, C. and Holsteen, K. (2017). Model uncertainty and robustness: a
+#' computational framework for multimodel analysis. \emph{Sociological
+#' Methods & Research}, 46(1), 3-40.
+#' @examples
+#' # a hand-checkable input: two worlds, two admissible specifications each
+#' fits <- data.frame(estimate = c(1, 3, 10, 20, 0), se = c(1, 1, 2, 2, 5),
+#'                    A = c(TRUE, TRUE, FALSE, FALSE, FALSE),
+#'                    B = c(FALSE, FALSE, TRUE, TRUE, FALSE))
+#' dec <- mv_decompose(fits, dag_cols = c("A", "B"))
+#' dec$var_within    # (1 + 25) / 2 = 13
+#' dec$var_between   # ((2 - 8.5)^2 + (15 - 8.5)^2) / 2 = 42.25
+#' dec
+#' mv_decompose(fits, dag_cols = c("A", "B"), weights = c(A = 3, B = 1))
 #' @export
 mv_decompose <- function(mv, weights = NULL, dag_cols = NULL) {
   if (inherits(mv, "dagmv_mv")) {
     fits <- mv$fits; validity <- mv$validity
   } else {
-    stopifnot(!is.null(dag_cols))
+    if (!is.data.frame(mv))
+      stop("`mv` must be a dagmv_mv object or a data.frame of stacked fits.")
+    if (is.null(dag_cols))
+      stop("With a data.frame input, name the logical validity columns in `dag_cols`.")
+    if (length(setdiff(dag_cols, names(mv))))
+      stop("`dag_cols` not found in `mv`: ",
+           paste(setdiff(dag_cols, names(mv)), collapse = ", "), ".")
     fits <- mv; validity <- as.matrix(mv[, dag_cols, drop = FALSE])
     storage.mode(validity) <- "logical"
   }
@@ -54,6 +89,7 @@ mv_decompose <- function(mv, weights = NULL, dag_cols = NULL) {
   if (is.null(G) || !length(G)) stop("No DAG validity columns found.")
   equal_weights <- is.null(weights)
   if (equal_weights) weights <- setNames(rep(1 / length(G), length(G)), G)
+  if (!is.numeric(weights)) stop("`weights` must be numeric.")
   if (is.null(names(weights))) {
     if (length(weights) != length(G))
       stop("`weights` must be named by DAG or have one entry per DAG.")
@@ -62,6 +98,9 @@ mv_decompose <- function(mv, weights = NULL, dag_cols = NULL) {
   if (length(setdiff(G, names(weights))))
     stop("`weights` is missing an entry for: ",
          paste(setdiff(G, names(weights)), collapse = ", "))
+  if (length(setdiff(names(weights), G)))
+    stop("`weights` names not among the DAGs: ",
+         paste(setdiff(names(weights), G), collapse = ", "))
   weights <- weights[G]
   if (any(!is.finite(weights)) || any(weights < 0) || sum(weights) <= 0)
     stop("`weights` must be non-negative and sum to a positive number.")
@@ -107,7 +146,7 @@ mv_decompose <- function(mv, weights = NULL, dag_cols = NULL) {
     mu_g <- per_dag$mean[ok]
     v_within_g <- vapply(per_dag$dag[ok], function(g) {
       e <- fits$estimate[validity[, g]]
-      if (length(e) > 1) stats::var(e) * (length(e) - 1) / length(e) else 0
+      if (length(e) > 1) var(e) * (length(e) - 1) / length(e) else 0
     }, 0)
     grand <- sum(w * mu_g)
     within <- sum(w * v_within_g)

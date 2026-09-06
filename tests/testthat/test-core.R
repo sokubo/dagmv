@@ -1,7 +1,5 @@
-# testthat wrapper around the original correctness battery.
-# The canonical battery (tests/test-core.R) remains runnable standalone
-# via Rscript; this file re-executes it under testthat so that
-# R CMD check and CI report granular failures.
+# testthat wrapper around the plain-R correctness battery shipped in
+# inst/battery/test-core.R, which remains runnable on its own with Rscript.
 
 test_that("core correctness battery passes", {
   env <- new.env()

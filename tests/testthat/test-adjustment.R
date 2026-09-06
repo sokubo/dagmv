@@ -1,7 +1,6 @@
 # Regression cases for the admissibility engine (generalized adjustment
 # criterion; Shpitser, VanderWeele & Robins 2010; Perkovic et al. 2018).
-# Each case encodes a textbook verdict. These are the cases the papers
-# cite as "distributed with the versioned release".
+# Each case encodes a verdict from the graphical-identification literature.
 
 valid_family <- function(g, controls, x = g$exposure, y = g$outcome) {
   sp <- mv_specs(g, controls, x, y)
@@ -126,7 +125,7 @@ test_that("role-label counterexample: same roles, different admissible families"
   expect_false(adjustment_valid(g1, character(0), "A", "Y"))
 })
 
-test_that("mixed measurement world (J1): latent G* -> E, Y, R; E -> R; Y -> R; pool {R} -> not identified", {
+test_that("latent common cause with a contaminated proxy: G* -> E, Y, R; E -> R; Y -> R; pool {R} is not identified", {
   g <- dag_parse("dag { gstar [latent] ; gstar -> E ; gstar -> Y ; gstar -> R ;
                        E -> R ; Y -> R ; E -> Y }")
   expect_false(adjustment_valid(g, character(0), "E", "Y"))
@@ -152,6 +151,10 @@ test_that("adjustment_valid rejects nonsensical sets and missing exposure/outcom
   expect_false(adjustment_valid(g, "X", "X", "Y"))
   expect_false(adjustment_valid(g, "Y", "X", "Y"))
   expect_false(adjustment_valid(g, "nonexistent", "X", "Y"))
+  expect_error(mv_specs(g, "nonexistent", "X", "Y"), "not in the DAG")
+  expect_error(mv_classify(g, c("Z", "X"), "X", "Y"), "must not contain the exposure")
+  expect_error(mv_specs(g, c("Z", "Z"), "X", "Y"), "duplicated")
+  expect_error(dag_dsep(g, "X", "Q"), "not in the DAG")
   expect_error(adjustment_valid(g, "Z"), "exposure")
   expect_error(adjustment_valid(g, "Z", "X"), "outcome")
   expect_error(adjustment_valid(g, "Z", "Q", "Y"), "not a node")

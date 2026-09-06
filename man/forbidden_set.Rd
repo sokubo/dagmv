@@ -2,19 +2,31 @@
 % Please edit documentation in R/dag.R
 \name{forbidden_set}
 \alias{forbidden_set}
-\title{Forbidden set for covariate adjustment (Perkovic et al. 2018).}
+\title{Forbidden set for covariate adjustment}
 \usage{
 forbidden_set(g, exposure = g$exposure, outcome = g$outcome)
 }
 \arguments{
-\item{g}{a dagmv_dag object.}
+\item{g}{a \code{dagmv_dag} object.}
 
-\item{exposure, outcome}{node names (default: as declared in the DAG).}
+\item{exposure, outcome}{node names (default: as tagged in the DAG).}
 }
 \value{
-character vector of node names.
+Character vector of node names.
 }
 \description{
-Descendants of nodes on proper causal paths from exposure to outcome,
-plus the exposure itself.
+The descendants of the nodes on proper causal paths from the exposure to
+the outcome, plus the exposure itself (Perkovic et al. 2018). No valid
+adjustment set may contain a forbidden node. A descendant of the
+exposure that lies on no causal path is not forbidden.
+}
+\examples{
+g <- dag_parse("dag { X -> M -> Y ; M -> D ; X -> Z }")
+forbidden_set(g, "X", "Y")   # M, D, Y, X; not Z
+}
+\references{
+Perkovic, E., Textor, J., Kalisch, M. and Maathuis, M. H. (2018).
+Complete graphical characterization and construction of adjustment sets
+in Markov equivalence classes of ancestral graphs. \emph{Journal of
+Machine Learning Research}, 18(220), 1-62.
 }

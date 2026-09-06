@@ -2,7 +2,7 @@
 % Please edit documentation in R/multiverse.R
 \name{mv_run}
 \alias{mv_run}
-\title{Run the multiverse across candidate DAGs.}
+\title{Run the multiverse across candidate DAGs}
 \usage{
 mv_run(
   data,
@@ -20,32 +20,64 @@ mv_run(
 
 \item{outcome, exposure}{column names.}
 
-\item{controls}{character vector of candidate controls (columns of data).}
+\item{controls}{character vector of candidate controls (columns of
+\code{data} and nodes of every candidate DAG).}
 
-\item{dags}{named list of DAG strings or dagmv_dag objects. Every DAG
-must tag or share the same exposure/outcome names.}
+\item{dags}{named list of DAG strings or \code{dagmv_dag} objects. All
+DAGs must use the \code{exposure} and \code{outcome} names.}
 
 \item{fixed}{character vector of always-included covariates (optional).
 Fixed covariates that are nodes of a candidate DAG are part of the
-adjustment set when admissibility is evaluated under that DAG (e.g.
-baseline confounders); fixed terms that are not graph nodes (wave
-dummies, polynomial terms) only enter the regression.}
+adjustment set when admissibility is evaluated under that DAG (for
+example baseline confounders); fixed terms that are not graph nodes
+(wave dummies, polynomial terms) only enter the regression.}
 
-\item{engine}{"lm", "negbin" (MASS::glm.nb, for count outcomes), or
-"feols" (fixest, for panel fixed effects).}
+\item{engine}{\code{"lm"}, \code{"negbin"} or \code{"feols"}; see
+Details.}
 
-\item{fe}{fixed-effects specification for feols (e.g. "pid + wave").}
+\item{fe}{fixed-effects specification for \code{"feols"} (for example
+\code{"id + wave"}).}
 }
 \value{
-object of class "dagmv_mv": list(fits, validity, dags, roles,
-  identified, controls, fixed, exposure, outcome, engine). A DAG with no
-  admissible specification has an all-\code{FALSE} column in
-  \code{validity}, \code{identified = FALSE}, and roles
+An object of class \code{"dagmv_mv"}: a list with elements
+  \code{fits} (data.frame: \code{spec_id, spec, k, estimate, se, p}),
+  \code{validity} (logical matrix, specifications by DAGs), \code{dags},
+  \code{roles} (one \code{\link{mv_classify}} result per DAG),
+  \code{identified} (named logical), \code{controls}, \code{fixed},
+  \code{exposure}, \code{outcome}, \code{engine} and \code{n} (rows
+  used). A DAG with no admissible specification has an all-\code{FALSE}
+  column in \code{validity}, \code{identified = FALSE} and roles
   \code{"not identified"}; it is reported, not dropped.
 }
 \description{
-Fits each unique specification once, then maps validity per DAG.
-Currently supports engine "lm" (cross-sectional OLS) and "feols"
-(panel fixed effects via the fixest package, if installed; pass the
-fixed-effects part in `fe`, e.g. fe = "id + year").
+Fits each of the \eqn{2^J} control subsets once and then maps, for each
+candidate DAG, which subsets are admissible adjustment sets. Adding a
+graph therefore costs no additional estimation.
+}
+\details{
+Engines: \code{"lm"} fits ordinary least squares (for a binary outcome
+this is the linear probability model); \code{"negbin"} fits a negative
+binomial regression with \code{MASS::glm.nb} (a specification whose fit
+fails is recorded as \code{NA}); \code{"feols"} fits a fixed-effects
+regression with \code{fixest::feols}, with the fixed-effects part given
+in \code{fe}. In every engine the reported coefficient is that of
+\code{exposure}, which must therefore be a numeric or logical column.
+
+Rows with a missing value in any variable used by any specification
+(outcome, exposure, controls, fixed terms, fixed effects) are dropped
+before fitting, so that all specifications share one estimation sample;
+a message reports how many rows were dropped.
+}
+\examples{
+set.seed(1)
+n <- 500
+Z <- rnorm(n); X <- 0.8 * Z + rnorm(n); M <- 0.5 * X + rnorm(n)
+Y <- X + 0.7 * Z + 0.6 * M + rnorm(n)
+d <- data.frame(Y, X, Z, M)
+dags <- list(confounder = "dag { Z -> X ; Z -> Y ; X -> M -> Y }",
+             collider   = "dag { X -> Z ; Y -> Z ; X -> M -> Y }")
+mv <- mv_run(d, "Y", "X", c("Z", "M"), dags)
+mv
+mv$fits
+mv$validity
 }

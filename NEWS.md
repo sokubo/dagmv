@@ -1,9 +1,22 @@
+# dagmv 0.1.2 (2026-09-06)
+
+* A candidate control that is not a node of a graph, is duplicated, or
+  equals the exposure or outcome is now an error; it was silently
+  labelled "forbidden".
+* `mv_run()` fits every specification to one complete-case sample,
+  checks its inputs, and evaluates admissibility once per graph before
+  fitting.
+* `dag_parse()` rejects unquoted node names containing characters other
+  than letters, digits, `.` and `_`.
+* Examples for all exported functions; the duplicate `tests/test-core.R`
+  removed; tests added for the eighteen models of Cinelli, Forney and
+  Pearl (2024), butterfly bias and the decomposition arithmetic.
+
 # dagmv 0.1.1 (2026-09-05)
 
 Maintenance release: two parser fixes, explicit reporting of worlds that
-are not identified by adjustment, and a testthat suite that distributes
-the regression cases cited in the companion papers with the versioned
-release. No estimation code changed; existing outputs keep their names.
+are not identified by adjustment, and a testthat suite. No estimation
+code changed; existing outputs keep their names.
 
 ## Bug fixes
 
@@ -74,8 +87,8 @@ and is never silently dropped:
   Perkovic et al. 2018: `forb = de(cn) u {X}`), latent-variable
   restrictions, the role-label counterexample (G0: `A -> Y, Z1 -> Y,
   Z2 -> Y` vs G1: `Z2 -> Z1 -> A, Z2 -> Y, A -> Y`; identical role labels,
-  different admissible families), the mixed measurement world of the J1
-  application (latent G* -> E, Y, R; E -> R; Y -> R; pool {R}: not
+  different admissible families), a latent common cause with a
+  contaminated proxy (latent G* -> E, Y, R; E -> R; Y -> R; pool {R}: not
   identified), the two parser regressions above, and the
   not-identified reporting path through `mv_run()`/`mv_decompose()`.
 * Randomised cross-checks on small DAGs (5-7 nodes, fixed seed):
@@ -86,7 +99,7 @@ and is never silently dropped:
   random linear SEMs (120 DAGs, 1,226 (DAG, set) pairs; zero bias iff
   admissible, Henckel, Perkovic & Maathuis 2022). Zero discrepancies.
 
-# dagmv 0.1.0 (JOSS-ready development cut, 2026-08-18)
+# dagmv 0.1.0 (2026-08-18)
 
 * Initial public version.
 * Dependency-free DAG core: parser, d-separation (moralization),
@@ -99,4 +112,4 @@ and is never silently dropped:
   required a prebuilt stacked data frame).
 * Complete roxygen documentation for all exported functions (man/
   generated); vignette "The causally disciplined multiverse in five
-  minutes"; README, CONTRIBUTING, CITATION added (JOSS preparation).
+  minutes"; README, CONTRIBUTING, CITATION added.

@@ -1,103 +1,121 @@
-# dagmv — causally disciplined multiverse analysis
+# dagmv: causally disciplined multiverse analysis
 
-> **Package name is provisional** pending a CRAN name check and a
-> courtesy note to the authors of the Stata `mrobust` module.
-
-Multiverse / specification-curve analysis pools model specifications
-that are **causally incompatible**: some control sets identify the
-declared causal effect, others condition on mediators or colliders and
-identify nothing of the kind. `dagmv` disciplines the multiverse with a
-set of **candidate causal graphs (DAGs)** encoding rival assumptions
-about the contested controls, and decomposes multiverse disagreement
-into **within-DAG** (sampling + specification noise) and **between-DAG**
-(structural uncertainty) components — the *structural share* ρ.
+Multiverse and specification-curve analyses pool model specifications
+that are causally incompatible. Some control sets identify the declared
+causal effect; others condition on mediators or colliders and identify
+nothing of the kind. `dagmv` disciplines the multiverse with a set of
+candidate causal graphs (DAGs) that encode rival assumptions about the
+contested controls. For each graph it determines which specifications
+are admissible adjustment sets, and it decomposes the spread of the
+multiverse into a within-DAG component (sampling and specification
+noise) and a between-DAG component (structural uncertainty). The share
+of the between-DAG component is reported as the structural share.
 
 ## Installation
 
 ```r
-# development version (repository URL to be finalized)
-# remotes::install_github("sokubo/dagmv")
+# development version from GitHub
+remotes::install_github("sokubo/dagmv")
 
-# from a local checkout
-# R CMD INSTALL pkg/dagmv
+# or from a local checkout of this repository
+# R CMD INSTALL .
 ```
 
-The core has no dependencies beyond base R (≥ 4.1). `ggplot2` (plots),
-`MASS` (negative binomial engine), and `fixest` (panel engine) are
-optional.
+The package needs only base R (>= 4.1). `ggplot2` (plots), `MASS`
+(negative binomial engine) and `fixest` (panel engine) are optional.
 
 ## Quick start
 
 ```r
 library(dagmv)
 
+# Simulated data: educ confounds union and wage, occ is caused by union,
+# exper affects wage only
+set.seed(1)
+n <- 5000
+educ  <- rnorm(n)
+exper <- rnorm(n)
+union <- as.numeric(0.5 * educ + rnorm(n) > 0)
+occ   <- 0.6 * union + 0.4 * educ + rnorm(n)
+wage  <- 0.3 * union + 0.5 * occ + 0.4 * educ + 0.3 * exper + rnorm(n)
+d <- data.frame(wage, union, occ, educ, exper)
+
 # 1. Encode the disagreement as candidate graphs
 g1 <- dag_parse("dag { occ -> union ; occ -> wage ; union -> wage ;
-                       educ -> union ; educ -> wage }")
+                       educ -> union ; educ -> wage ; exper -> wage }")
 g2 <- dag_parse("dag { union -> occ ; occ -> wage ; union -> wage ;
-                       educ -> union ; educ -> wage }")
+                       educ -> union ; educ -> wage ; exper -> wage }")
 
 # 2. What does each world say about each control?
-mv_classify(g1, c("occ", "educ"), exposure = "union", outcome = "wage")
-mv_classify(g2, c("occ", "educ"), exposure = "union", outcome = "wage")
+ctrl <- c("occ", "educ", "exper")
+mv_classify(g1, ctrl, exposure = "union", outcome = "wage")
+mv_classify(g2, ctrl, exposure = "union", outcome = "wage")
 
-# 3. Run the multiverse once; map validity per world
-fits <- mv_run(data, outcome = "wage", exposure = "union",
-               controls = c("occ", "educ"), dags = list(G1 = g1, G2 = g2))
+# 3. Fit every specification once; map admissibility per world
+fits <- mv_run(d, outcome = "wage", exposure = "union", controls = ctrl,
+               dags = list(G1 = g1, G2 = g2))
+fits
 
-# 4. Decompose: how much disagreement is structural?
+# 4. Decompose: how much of the disagreement is structural?
 mv_decompose(fits)
-mv_plot(fits)
+mv_plot(fits, true_effect = 0.6)   # requires ggplot2
 ```
 
-## What it does
+Under `g1`, `occ` is a confounder and must be included; under `g2` it is
+a mediator and must be excluded; `exper` is optional in both. The two
+worlds license disjoint specifications, and the decomposition
+attributes the spread between them to the graph, not to specification
+noise.
 
-- **DAG core in base R**: dagitty-compatible parser, d-separation via
-  moralization, generalized adjustment criterion (Shpitser et al. 2010;
-  Perković et al. 2018), forbidden-set computation, latent nodes.
-- **Role classification**: each candidate control is *required*,
-  *forbidden*, or *optional* under each candidate graph.
-- **Fit-once architecture**: `mv_run()` estimates each unique
-  specification once; validity is mapped per graph afterwards, so extra
-  graphs cost no extra estimation. Engines: `lm`, negative binomial,
-  fixed-effects panels (`fixest`).
-- **Decomposition**: `mv_decompose()` reports Young-Holsteen metrics
-  per graph, the within/between-DAG variance split, and the structural
-  share ρ; weight sensitivity via Dirichlet sweeps.
+## What the package does
 
-## Correctness
+The DAG engine is written in base R: a parser for a subset of the
+dagitty syntax, d-separation by moralization, the generalized
+adjustment criterion (Shpitser, VanderWeele and Robins 2010; Perkovic
+et al. 2018) and the associated forbidden set, with latent nodes.
+`mv_classify()` labels each candidate control as required, forbidden or
+optional under a graph; the labels summarise the family of admissible
+subsets of the candidate pool, which `mv_specs()` returns in full.
+`mv_run()` fits each control subset once (engines: `lm`, negative
+binomial, `fixest` fixed effects) and records which subsets are
+admissible under each graph, so that adding a graph costs no
+estimation. `mv_decompose()` reports the Young and Holsteen (2017)
+metrics per graph and pooled, the within/between-DAG variance split and
+the structural share, under equal or user-supplied graph weights.
+`mv_plot()` draws the per-graph distributions against the pooled one.
 
-The admissibility engine evaluates the generalized adjustment criterion
-directly for every specification-world pair; it never enumerates from
-role labels. A candidate graph under which no subset of the candidate
-pool is admissible is reported as *not identified by adjustment*
-(`mv_classify()` returns `"not identified"` roles with attribute
-`identified = FALSE`; `mv_run()` and `mv_decompose()` keep the world with
-`n_specs = 0`, exclude it from the decomposition, and say so when
-printed) rather than being silently dropped.
+A candidate graph under which no subset of the candidate pool is
+admissible is reported as not identified by adjustment, never dropped:
+`mv_classify()` returns the role `"not identified"` with attribute
+`identified = FALSE`; `mv_run()` and `mv_decompose()` keep the world
+with `n_specs = 0`, exclude it from the decomposition and say so when
+printed.
 
-The regression cases are distributed with the versioned release in
-`tests/testthat/`: back-door adjustment, M-bias, mediators, instruments,
-colliders, a descendant of the exposure off the causal path, latent-variable
-restrictions, the role-label counterexample (same required/forbidden/
-optional labels, different admissible families), the mixed measurement
-world of the J1 application, and parser regressions. Randomised
-cross-checks on small DAGs compare `adjustment_valid()` with
-`dagitty::isAdjustmentSet()` (when dagitty is installed) and, without any
-extra package, with path-enumeration d-separation and with exact
-population OLS bias in random linear SEMs. The original plain-R battery
-(`tests/test-core.R`) is also run under testthat. Run everything with:
+## Tests
+
+The test suite in `tests/testthat/` covers back-door adjustment,
+M-bias, butterfly bias, mediators and their descendants, instruments,
+colliders and their descendants, a descendant of the exposure off the
+causal path, latent-variable restrictions, the eighteen models of
+Cinelli, Forney and Pearl (2024), a pair of graphs with identical role
+labels but different admissible families, the parser, and the reporting
+of worlds that are not identified. Randomised cross-checks on small
+DAGs compare `adjustment_valid()` with `dagitty::isAdjustmentSet()`
+(when dagitty is installed) and, without any additional package, with
+path-enumeration d-separation and with exact population OLS bias in
+random linear structural equation models. A plain-R battery without
+testthat is in `inst/battery/test-core.R`. From a checkout:
 
 ```r
-testthat::test_local("pkg/dagmv")   # or R CMD check
+testthat::test_local()   # or R CMD check
 ```
 
 ## Citation
 
-A methods paper and a JOSS software paper are in preparation; see
-`inst/CITATION`. Until then, please cite the package by name and
-version.
+```r
+citation("dagmv")
+```
 
 ## License
 
-MIT. See `LICENSE`.
+MIT; see `LICENSE`.

@@ -2,7 +2,7 @@
 % Please edit documentation in R/dag.R
 \name{dag_parse}
 \alias{dag_parse}
-\title{Parse a dagitty-style DAG string.}
+\title{Parse a dagitty-style DAG string}
 \usage{
 dag_parse(text)
 }
@@ -10,18 +10,30 @@ dag_parse(text)
 \item{text}{character scalar, the DAG description.}
 }
 \value{
-object of class "dagmv_dag": list(nodes, latent, edges, exposure, outcome).
+An object of class \code{"dagmv_dag"}: a list with elements
+  \code{nodes}, \code{latent}, \code{edges} (two-column character
+  matrix, \code{from} and \code{to}), \code{exposure} and \code{outcome}
+  (\code{NA} when not tagged).
 }
 \description{
-Accepts a minimal dagitty-compatible syntax:
-  dag { U1 [latent]  Z1 -> X ; X -> Y ; Z1 -> Y ; U1 -> X }
-Node attributes recognized: [latent] (equivalently [unobserved]),
-[exposure], [outcome]; other attributes (e.g. pos="...") are ignored.
-Attributes may be attached to a stand-alone node declaration or to a
-node inside an edge statement ("A [exposure] -> Y [outcome]").
-Edges: "->" and "<-", chains allowed ("A -> B -> C"). Statements are
-separated by newline or ";"; as in dagitty, a node declaration may also
-be followed by an edge statement on the same line, separated only by
-whitespace ("U1 [latent]  Z1 -> X"). Bidirected ("<->") and undirected
-("--") edges are not supported and raise an error.
+Accepts a subset of the dagitty syntax:
+\preformatted{dag { U1 [latent]  Z1 -> X ; X -> Y ; Z1 -> Y ; U1 -> X }}
+Node attributes recognised: \code{[latent]} (equivalently
+\code{[unobserved]}), \code{[exposure]}, \code{[outcome]}; other
+attributes (for example \code{pos="..."}) are ignored. Attributes may be
+attached to a stand-alone node declaration or to a node inside an edge
+statement (\code{A [exposure] -> Y [outcome]}). Edges are \code{->} and
+\code{<-}; chains are allowed (\code{A -> B -> C}). Statements are
+separated by a newline or \code{;}. As in dagitty, a node declaration may
+also be followed by an edge statement on the same line, separated only by
+whitespace (\code{U1 [latent]  Z1 -> X}). Unquoted node names may contain
+letters, digits, \code{.} and \code{_}; any other name must be quoted.
+Bidirected (\code{<->}) and undirected (\code{--}) edges are not
+supported and raise an error, as do self-loops and directed cycles.
+}
+\examples{
+g <- dag_parse("dag { U [latent] ; U -> Z ; Z -> X ; U -> Y ; X -> Y }")
+g
+dag_nodes(g, observed_only = TRUE)
+dag_parse("dag { X [exposure] -> Y [outcome] ; Z -> X ; Z -> Y }")$exposure
 }

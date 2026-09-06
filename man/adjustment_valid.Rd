@@ -2,20 +2,43 @@
 % Please edit documentation in R/dag.R
 \name{adjustment_valid}
 \alias{adjustment_valid}
-\title{Is S a valid adjustment set? (generalized adjustment criterion)}
+\title{Is a set a valid adjustment set?}
 \usage{
 adjustment_valid(g, S, exposure = g$exposure, outcome = g$outcome)
 }
 \arguments{
-\item{g}{a dagmv_dag object.}
+\item{g}{a \code{dagmv_dag} object.}
 
 \item{S}{candidate adjustment set (character vector, possibly empty).}
 
-\item{exposure, outcome}{node names (default: as declared in the DAG).}
+\item{exposure, outcome}{node names (default: as tagged in the DAG).}
 }
 \value{
-logical.
+Logical.
 }
 \description{
-Is S a valid adjustment set? (generalized adjustment criterion)
+Evaluates the generalized adjustment criterion (Shpitser, VanderWeele
+and Robins 2010; Perkovic et al. 2018) for the total effect of
+\code{exposure} on \code{outcome}: \code{S} is valid if it contains no
+forbidden node (see \code{\link{forbidden_set}}) and d-separates the
+exposure from the outcome in the proper back-door graph. A set that
+contains a latent node, the exposure, the outcome, or a name that is not
+a node of the DAG is never valid.
+}
+\examples{
+g <- dag_parse("dag { Z -> X ; Z -> Y ; X -> M -> Y }")
+adjustment_valid(g, "Z", "X", "Y")            # TRUE
+adjustment_valid(g, character(0), "X", "Y")   # FALSE: back-door path open
+adjustment_valid(g, c("Z", "M"), "X", "Y")    # FALSE: M is a mediator
+}
+\references{
+Shpitser, I., VanderWeele, T. and Robins, J. M. (2010). On the validity
+of covariate adjustment for estimating causal effects. In
+\emph{Proceedings of the 26th Conference on Uncertainty in Artificial
+Intelligence}, 527-536.
+
+Perkovic, E., Textor, J., Kalisch, M. and Maathuis, M. H. (2018).
+Complete graphical characterization and construction of adjustment sets
+in Markov equivalence classes of ancestral graphs. \emph{Journal of
+Machine Learning Research}, 18(220), 1-62.
 }

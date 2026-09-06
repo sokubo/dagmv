@@ -13,15 +13,15 @@ set.seed(1)
 ```
 
 Multiverse analysis reports an effect across all plausible
-specifications. But when the *role* of a control is contested —
-confounder to one camp, mediator or collider to another — the pooled
-multiverse averages answers to different causal questions. `dagmv`
-disciplines the multiverse with candidate DAGs.
+specifications. When the *role* of a control is contested (confounder
+to one camp, mediator or collider to another), the pooled multiverse
+averages answers to different causal questions. `dagmv` disciplines the
+multiverse with candidate DAGs.
 
 ## A contested data-generating process
 
-We simulate a world where the true total effect of `X` on `Y` is 0.5,
-`Z3` is an M-collider, and `Z4` is a mediator — but the analyst's
+We simulate a world in which the true total effect of `X` on `Y` is
+0.5, `Z3` is an M-collider and `Z4` is a mediator. The analyst's
 literature disagrees about both.
 
 ```{r}
@@ -74,8 +74,8 @@ dec
 
 The naive multiverse (all `r 2^5` control subsets) mixes tight,
 mutually incompatible answers. The structural share reported above
-says most of its spread is *disagreement about the world*, not
-specification noise — a dispute more specifications cannot settle.
+says that most of its spread is disagreement about the world, not
+specification noise; more specifications cannot settle it.
 
 ```{r, fig.width = 7, fig.height = 4, eval = requireNamespace("ggplot2", quietly = TRUE)}
 mv_plot(fits)
@@ -83,8 +83,13 @@ mv_plot(fits)
 
 ## Reading rules
 
-High structural share: report per-world estimates and seek design
-leverage (benchmarks, negative controls) — do not pool. Low share with
-tight within-world distributions: a finding robust in every world on
-the table. Low share with wide within-world distributions: genuine
+A high structural share calls for per-world estimates and for
+evidence that discriminates between the graphs (benchmarks, negative
+controls); pooling is not informative. A low share with tight
+within-world distributions means the finding holds in every world on
+the table. A low share with wide within-world distributions is
 fragility that cannot be blamed on pooling bad controls.
+
+Graph weights are equal by default. To see how the share moves under
+other weightings, pass `weights` to `mv_decompose()`, for example
+`mv_decompose(fits, weights = c(4, 2, 2, 1))`.

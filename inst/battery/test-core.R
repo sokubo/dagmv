@@ -1,5 +1,7 @@
 # Plain-R correctness tests for the dagmv core (no testthat dependency).
-# Run: Rscript pkg/dagmv/tests/test-core.R  (after installing the package)
+# With the package installed, run:
+#   Rscript -e 'source(system.file("battery", "test-core.R", package = "dagmv"))'
+# The testthat suite (tests/testthat/test-core.R) re-executes this file.
 
 library(dagmv)
 ok <- function(cond, msg) { stopifnot(cond); cat("PASS:", msg, "\n") }
@@ -35,7 +37,7 @@ ok(!dag_dsep(g5, "X", "Y", "C"),         "collider: X dep Y | C")
 # 6. Latents cannot be adjusted for
 ok(!adjustment_valid(g2, "U1", "X", "Y"), "latent not adjustable")
 
-# 7. Role classification on the POC graph
+# 7. Role classification on a five-node graph
 g7 <- dag_parse("dag { Z1 -> X ; Z1 -> Y ; Z2 -> Y ; Z5 -> X ; X -> Y }")
 cl <- mv_classify(g7, c("Z1", "Z2", "Z5"), "X", "Y")
 ok(cl$role[cl$control == "Z1"] == "required", "Z1 classified required")

@@ -1,6 +1,6 @@
 Package: dagmv
 Title: Causally Disciplined Multiverse Analysis
-Version: 0.1.1
+Version: 0.1.2
 Authors@R:
     person(given = "Shoki", family = "Okubo",
            email = "sokubo.statci@gmail.com", role = c("aut", "cre"),
@@ -20,7 +20,8 @@ License: MIT + file LICENSE
 Encoding: UTF-8
 Depends: R (>= 4.1)
 Imports: stats, utils
-Suggests: ggplot2, fixest, dagitty, MASS, knitr, rmarkdown, testthat (>= 3.0.0)
+Suggests: ggplot2 (>= 3.4.0), fixest, dagitty, MASS, knitr, rmarkdown,
+    testthat (>= 3.0.0)
 VignetteBuilder: knitr
 URL: https://github.com/sokubo/dagmv
 BugReports: https://github.com/sokubo/dagmv/issues

@@ -2,7 +2,7 @@
 % Please edit documentation in R/multiverse.R
 \name{mv_specs}
 \alias{mv_specs}
-\title{Enumerate all subsets of candidate controls and their validity under a DAG.}
+\title{Enumerate the subsets of the candidate controls and their validity}
 \usage{
 mv_specs(
   g,
@@ -13,11 +13,11 @@ mv_specs(
 )
 }
 \arguments{
-\item{g}{a dagmv_dag.}
+\item{g}{a \code{dagmv_dag} object.}
 
-\item{controls}{character vector of candidate ("questionable") controls.}
+\item{controls}{character vector of candidate controls.}
 
-\item{exposure, outcome}{node names (default: tagged in the DAG).}
+\item{exposure, outcome}{node names (default: as tagged in the DAG).}
 
 \item{fixed}{character vector of always-included covariates. Those that
 are nodes of \code{g} enter every adjustment set whose validity is
@@ -25,8 +25,17 @@ evaluated; names that are not nodes of \code{g} (nuisance terms
 outside the graph) are ignored for admissibility.}
 }
 \value{
-data.frame: spec_id, spec (";"-collapsed control set), k, valid.
+A data.frame with one row per subset: \code{spec_id},
+  \code{spec} (the control set, collapsed with \code{";"}), \code{k}
+  (its size) and \code{valid} (logical).
 }
 \description{
-Enumerate all subsets of candidate controls and their validity under a DAG.
+Every subset of \code{controls} (\eqn{2^J} in total, the empty set
+first) is tested with the generalized adjustment criterion under
+\code{g}. Every candidate control must be a node of \code{g}; a
+control that the graph does not mention cannot be classified.
+}
+\examples{
+g <- dag_parse("dag { Z -> X ; Z -> Y ; X -> M -> Y }")
+mv_specs(g, c("Z", "M"), "X", "Y")
 }

@@ -1,9 +1,10 @@
-# GitHub Actions: R CMD check on a small matrix. Standard r-lib workflow.
+# R CMD check on Linux, macOS and Windows (r-lib/actions).
 on:
   push:
     branches: [main, master]
   pull_request:
     branches: [main, master]
+  workflow_dispatch:
 
 name: R-CMD-check
 

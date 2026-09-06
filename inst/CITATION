@@ -1,9 +1,10 @@
-citHeader("To cite dagmv in publications:")
+citHeader("To cite dagmv in publications use:")
 
 bibentry(
-  bibtype = "Misc",
+  bibtype = "Manual",
   title   = "dagmv: Causally Disciplined Multiverse Analysis",
-  author  = person("TODO", "Author"),
+  author  = person("Shoki", "Okubo"),
   year    = "2026",
-  note    = "R package version 0.1.0; methods paper and JOSS paper in preparation"
+  note    = paste("R package version", meta$Version),
+  url     = "https://github.com/sokubo/dagmv"
 )

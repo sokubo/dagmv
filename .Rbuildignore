@@ -2,5 +2,7 @@
 ^_pkgdown\.yml$
 ^paper\.md$
 ^paper\.bib$
+^CONTRIBUTING\.md$
+^fig1_multiverse_by_dag\.png$
 ^.*\.Rcheck$
-^JOSS.*$
+^.*\.tar\.gz$
