@@ -18,6 +18,18 @@
   invisible(controls)
 }
 
+# Fixed terms that are not nodes of the graph are conditioned on in every
+# regression but cannot be checked by the adjustment criterion; say so once
+# per graph (a message, not a warning: the usual case is a nuisance term
+# such as a wave dummy or a polynomial of a graph node).
+.note_fixed_outside <- function(fixed, g) {
+  out <- setdiff(fixed, g$nodes)
+  if (length(out))
+    message("dagmv: fixed term(s) not in the graph and not checked by the adjustment criterion: ",
+            paste(out, collapse = ", "))
+  invisible(out)
+}
+
 # All 2^J subsets of `controls`, in a fixed order: the empty set first, then
 # by binary counting on the control index.
 .subsets <- function(controls) {
@@ -38,7 +50,9 @@
 #' @param fixed character vector of always-included covariates. Those that
 #'   are nodes of \code{g} enter every adjustment set whose validity is
 #'   evaluated; names that are not nodes of \code{g} (nuisance terms
-#'   outside the graph) are ignored for admissibility.
+#'   outside the graph) are ignored for admissibility, and a message
+#'   names them, because the adjustment criterion cannot vouch for a
+#'   conditioning variable the graph does not contain.
 #' @return A data.frame with one row per subset: \code{spec_id},
 #'   \code{spec} (the control set, collapsed with \code{";"}), \code{k}
 #'   (its size) and \code{valid} (logical).
@@ -52,6 +66,7 @@ mv_specs <- function(g, controls, exposure = g$exposure, outcome = g$outcome,
   controls <- .check_pool(g, controls, exposure, outcome, fixed)
   subs <- .subsets(controls)
   fx <- intersect(fixed, g$nodes)
+  .note_fixed_outside(fixed, g)
   test <- .adjustment_tester(g, exposure, outcome)
   data.frame(
     spec_id = seq_along(subs),
@@ -221,8 +236,17 @@ mv_run <- function(data, outcome, exposure, controls, dags,
   # ill-specified pool fails early. Fixed covariates that are graph nodes
   # belong to the adjustment set (mv_specs handles the intersection).
   validity <- vapply(dags, function(g)
-    mv_specs(g, controls, exposure, outcome, fixed = fixed)$valid,
+    suppressMessages(mv_specs(g, controls, exposure, outcome, fixed = fixed))$valid,
     logical(length(subs)))
+  # One message for the whole candidate set about fixed terms outside the graphs
+  outside <- lapply(dags, function(g) setdiff(fixed, g$nodes))
+  if (any(lengths(outside) > 0)) {
+    all_out <- Reduce(intersect, outside)
+    message("dagmv: fixed term(s) conditioned on in every regression but not checked by the ",
+            "adjustment criterion because they are not nodes of ",
+            if (length(all_out) == length(unique(unlist(outside)))) "any candidate graph: " else "every candidate graph: ",
+            paste(unique(unlist(outside)), collapse = ", "))
+  }
   validity <- matrix(validity, nrow = length(subs),
                      dimnames = list(NULL, names(dags)))
 
@@ -264,7 +288,7 @@ mv_run <- function(data, outcome, exposure, controls, dags,
   # FALSE in `validity`) and flagged, never dropped.
   identified <- colSums(validity) > 0
   roles <- lapply(dags, function(g)
-    mv_classify(g, controls, exposure, outcome, fixed = fixed))
+    suppressMessages(mv_classify(g, controls, exposure, outcome, fixed = fixed)))
   if (any(!identified))
     message("dagmv: ", sum(!identified), " candidate DAG(s) not identified by ",
             "adjustment within the candidate pool: ",

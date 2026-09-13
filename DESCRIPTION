@@ -1,6 +1,6 @@
 Package: dagmv
 Title: Causally Disciplined Multiverse Analysis
-Version: 0.1.2
+Version: 0.1.3
 Authors@R:
     person(given = "Shoki", family = "Okubo",
            email = "sokubo.statci@gmail.com", role = c("aut", "cre"),

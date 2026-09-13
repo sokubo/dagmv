@@ -7,8 +7,8 @@ nothing of the kind. `dagmv` disciplines the multiverse with a set of
 candidate causal graphs (DAGs) that encode rival assumptions about the
 contested controls. For each graph it determines which specifications
 are admissible adjustment sets, and it decomposes the spread of the
-multiverse into a within-DAG component (sampling and specification
-noise) and a between-DAG component (structural uncertainty). The share
+multiverse into a within-DAG component (specification dispersion within
+each world) and a between-DAG component (dispersion between worlds). The share
 of the between-DAG component is reported as the structural share.
 
 ## Installation

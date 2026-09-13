@@ -210,9 +210,9 @@ print.dagmv_decomp <- function(x, digits = 3, ...) {
     return(invisible(x))
   }
   cat(sprintf("  total   = %.5f\n", x$var_total))
-  cat(sprintf("  within  = %.5f  (sampling + specification noise)\n",
+  cat(sprintf("  within  = %.5f  (specification dispersion within worlds)\n",
               x$var_within))
-  cat(sprintf("  between = %.5f  (structural uncertainty)\n", x$var_between))
+  cat(sprintf("  between = %.5f  (dispersion between worlds)\n", x$var_between))
   if (is.na(x$share_between)) {
     cat("  >> share of variance due to structural uncertainty: undefined (total variance is 0)\n")
   } else {

@@ -192,3 +192,11 @@ test_that("mv_run fits each unique specification once and maps validity per DAG"
   expect_identical(which(mv$validity[, "G_bd"]), 2L)      # only {Z}
   expect_identical(which(mv$validity[, "G_alt"]), 1L)     # only {}
 })
+
+test_that("fixed terms outside the graph are named in a message, not ignored silently", {
+  g <- dag_parse("dag { Z -> X ; Z -> Y ; X -> Y }")
+  expect_message(mv_specs(g, "Z", "X", "Y", fixed = "W2"), "not checked by the adjustment criterion")
+  expect_silent(mv_specs(g, "Z", "X", "Y", fixed = character(0)))
+  set.seed(1); d <- data.frame(Z = rnorm(50)); d$X <- d$Z + rnorm(50); d$Y <- d$X + d$Z + rnorm(50); d$W2 <- rnorm(50)
+  expect_message(mv_run(d, "Y", "X", "Z", list(g = g), fixed = "W2"), "not nodes of any candidate graph: W2")
+})

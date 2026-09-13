@@ -1,3 +1,16 @@
+# dagmv 0.1.3 (2026-09-13)
+
+* The printed decomposition now labels the within-world component
+  "specification dispersion within worlds" and the between-world component
+  "dispersion between worlds". On one data set the within-world component
+  is specification dispersion alone; it contains sampling variation only
+  when estimates are pooled across replications, as in a simulation. No
+  computed value changed.
+* `mv_specs()`, `mv_classify()` and `mv_run()` print a message naming any
+  `fixed` term that is not a node of the candidate graph: such a term is
+  conditioned on in every regression but cannot be checked by the
+  adjustment criterion. Previously these terms were ignored silently.
+
 # dagmv 0.1.2 (2026-09-06)
 
 * A candidate control that is not a node of a graph, is duplicated, or
