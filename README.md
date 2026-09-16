@@ -112,6 +112,18 @@ testthat::test_local()   # or R CMD check
 
 ## Citation
 
+The methods paper that the package accompanies is
+
+> Okubo, S. (2026). A multiverse of good and bad controls: candidate causal
+> graphs for interpreting model robustness analysis. arXiv preprint
+> arXiv:2609.16618. https://arxiv.org/abs/2609.16618
+
+Its replication archive
+([sokubo/paper-multiverse-dag-replication](https://github.com/sokubo/paper-multiverse-dag-replication))
+runs every result on the exported API of the tagged release v0.1.3
+(`remotes::install_github("sokubo/dagmv@v0.1.3")`). To cite the package
+itself:
+
 ```r
 citation("dagmv")
 ```

@@ -1,4 +1,4 @@
-citHeader("To cite dagmv in publications use:")
+citHeader("To cite dagmv in publications, please cite both the package and the companion methods paper:")
 
 bibentry(
   bibtype = "Manual",
@@ -7,4 +7,14 @@ bibentry(
   year    = "2026",
   note    = paste("R package version", meta$Version),
   url     = "https://github.com/sokubo/dagmv"
+)
+
+bibentry(
+  bibtype = "Misc",
+  title   = "A Multiverse of Good and Bad Controls: Candidate Causal Graphs for Interpreting Model Robustness Analysis",
+  author  = person("Shoki", "Okubo"),
+  year    = "2026",
+  note    = "arXiv preprint arXiv:2609.16618",
+  url     = "https://arxiv.org/abs/2609.16618",
+  doi     = "10.48550/arXiv.2609.16618"
 )

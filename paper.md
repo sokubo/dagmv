@@ -166,16 +166,17 @@ simulated samples (the stacked data-frame input of `mv_plot()`).
 
 # Research impact statement
 
-The package is the computational engine of a methods manuscript in
-preparation by the author, which uses `dagmv` for all of its results: a
+The package is the computational engine of the companion methods paper
+[@okubo2026multiverse], which uses `dagmv` for all of its results: a
 simulation study with four designs including one hundred random
 data-generating structures, and reanalyses of three published
 multiverses (the female-hurricanes controversy and the LaLonde
 job-training sample from @munozyoung2018, and the union wage premium
-in two public samples). The replication archives of those analyses run
-end-to-end on the exported API. This is developer-side research use;
-adoption beyond the author is expected to follow the manuscript and a
-CRAN release.
+in two public samples). The public replication archive of that paper
+runs end-to-end on the exported API of the tagged release v0.1.3, and
+its release record documents an independent clean-copy rerun. This is
+developer-side research use; adoption beyond the author is expected to
+follow the paper and a CRAN release.
 
 # Limitations and roadmap
 
