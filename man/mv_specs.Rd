@@ -33,7 +33,9 @@ A data.frame with one row per subset: \code{spec_id},
 Every subset of \code{controls} (\eqn{2^J} in total, the empty set
 first) is tested with the generalized adjustment criterion under
 \code{g}. Every candidate control must be a node of \code{g}; a
-control that the graph does not mention cannot be classified.
+control that the graph does not mention cannot be classified. The pool
+may hold at most 20 candidate controls (\eqn{2^{20}} subsets); the
+option \code{dagmv.max_controls} raises the limit, up to 30.
 }
 \examples{
 g <- dag_parse("dag { Z -> X ; Z -> Y ; X -> M -> Y }")

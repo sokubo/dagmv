@@ -15,7 +15,24 @@
     stop("`fixed` and `controls` overlap: ",
          paste(intersect(fixed, controls), collapse = ", "), ".")
   .check_nodes(g, controls, "Candidate control(s)")
+  .check_pool_size(controls)
   invisible(controls)
+}
+
+# The multiverse enumerates all 2^J subsets of the J candidate controls and
+# fits each one, so the pool size is capped before anything is enumerated:
+# 20 by default (option dagmv.max_controls), never more than 30 (the subset
+# index is a 32-bit integer).
+.check_pool_size <- function(controls) {
+  J <- length(controls)
+  max_J <- min(as.integer(getOption("dagmv.max_controls", 20L)), 30L)
+  if (J > max_J)
+    stop("`controls` has ", J, " candidate controls, that is ",
+         format(2^J, big.mark = ",", scientific = FALSE),
+         " specifications; the limit is ", max_J, ". Keep the contested controls in ",
+         "`controls` and move the agreed ones to `fixed`, or raise the limit with ",
+         "options(dagmv.max_controls = ...) (at most 30).")
+  invisible(TRUE)
 }
 
 # Fixed terms that are not nodes of the graph are conditioned on in every
@@ -42,7 +59,9 @@
 #' Every subset of \code{controls} (\eqn{2^J} in total, the empty set
 #' first) is tested with the generalized adjustment criterion under
 #' \code{g}. Every candidate control must be a node of \code{g}; a
-#' control that the graph does not mention cannot be classified.
+#' control that the graph does not mention cannot be classified. The pool
+#' may hold at most 20 candidate controls (\eqn{2^{20}} subsets); the
+#' option \code{dagmv.max_controls} raises the limit, up to 30.
 #'
 #' @param g a \code{dagmv_dag} object.
 #' @param controls character vector of candidate controls.
@@ -144,7 +163,9 @@ mv_classify <- function(g, controls, exposure = g$exposure, outcome = g$outcome,
 #'
 #' Fits each of the \eqn{2^J} control subsets once and then maps, for each
 #' candidate DAG, which subsets are admissible adjustment sets. Adding a
-#' graph therefore costs no additional estimation.
+#' graph therefore costs no additional estimation. As in
+#' \code{\link{mv_specs}}, the pool may hold at most 20 candidate controls
+#' unless the option \code{dagmv.max_controls} is raised (up to 30).
 #'
 #' Engines: \code{"lm"} fits ordinary least squares (for a binary outcome
 #' this is the linear probability model); \code{"negbin"} fits a negative
@@ -207,6 +228,7 @@ mv_run <- function(data, outcome, exposure, controls, dags,
   if (is.null(names(dags)) || any(!nzchar(names(dags))))
     names(dags) <- paste0("G", seq_along(dags))
   controls <- as.character(controls)
+  .check_pool_size(controls)
   if (engine == "feols" && is.null(fe))
     stop("engine = 'feols' requires the fixed-effects part in `fe`.")
 

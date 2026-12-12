@@ -268,3 +268,19 @@ test_that("an identified world whose admissible fits all failed is not called un
   expect_true(any(grepl("without an estimate \\(failed or aliased fit\\)", w)))
   expect_output(print(dec_na), "undefined: no admissible specification has an estimate")
 })
+
+test_that("a candidate pool above the limit is refused before enumeration", {
+  ctrl <- paste0("C", 1:21)
+  g <- dag_parse(paste0("dag { X -> Y ; ", paste0(ctrl, " -> Y", collapse = " ; "), " }"))
+  expect_error(mv_specs(g, ctrl, "X", "Y"), "21 candidate controls, that is 2,097,152 specifications; the limit is 20")
+  d <- as.data.frame(matrix(stats::rnorm(50 * 23), 50, dimnames = list(NULL, c("X", "Y", ctrl))))
+  expect_error(mv_run(d, "Y", "X", ctrl, list(G = g)), "the limit is 20")
+  old <- options(dagmv.max_controls = 2)
+  on.exit(options(old))
+  expect_error(mv_specs(g, ctrl[1:3], "X", "Y"), "the limit is 2\\.")
+  expect_identical(nrow(mv_specs(g, ctrl[1:2], "X", "Y")), 4L)
+  options(dagmv.max_controls = 100)                  # capped at 30
+  ctrl31 <- paste0("C", 1:31)
+  g31 <- dag_parse(paste0("dag { X -> Y ; ", paste0(ctrl31, " -> Y", collapse = " ; "), " }"))
+  expect_error(mv_specs(g31, ctrl31, "X", "Y"), "the limit is 30\\.")
+})

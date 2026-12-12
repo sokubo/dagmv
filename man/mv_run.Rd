@@ -52,7 +52,9 @@ An object of class \code{"dagmv_mv"}: a list with elements
 \description{
 Fits each of the \eqn{2^J} control subsets once and then maps, for each
 candidate DAG, which subsets are admissible adjustment sets. Adding a
-graph therefore costs no additional estimation.
+graph therefore costs no additional estimation. As in
+\code{\link{mv_specs}}, the pool may hold at most 20 candidate controls
+unless the option \code{dagmv.max_controls} is raised (up to 30).
 }
 \details{
 Engines: \code{"lm"} fits ordinary least squares (for a binary outcome
