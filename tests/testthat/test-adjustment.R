@@ -172,3 +172,14 @@ test_that("mv_specs enumerates 2^J subsets with validity", {
   sp0 <- mv_specs(g, character(0), "X", "Y")
   expect_equal(nrow(sp0), 1); expect_false(sp0$valid)
 })
+
+test_that("dag_dsep requires two different nodes outside the conditioning set", {
+  # d-separation is defined for disjoint sets; before 0.1.4, dag_dsep(g, "A", "A")
+  # returned TRUE and a set containing x or y was accepted
+  g <- dag_parse("dag { A -> B ; B -> C }")
+  expect_error(dag_dsep(g, "A", "A"), "different nodes")
+  expect_error(dag_dsep(g, "A", "C", c("B", "A")), "must not contain")
+  expect_error(dag_dsep(g, c("A", "B"), "C"), "single node names")
+  expect_false(dag_dsep(g, "A", "C"))
+  expect_true(dag_dsep(g, "A", "C", "B"))
+})

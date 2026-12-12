@@ -91,3 +91,15 @@ test_that("print method runs", {
   expect_output(print(g), "latent: U")
   expect_output(print(g), "X -> Y")
 })
+
+test_that("two nodes tagged [exposure] or [outcome] are an error", {
+  # before 0.1.4 the last tag won silently
+  expect_error(dag_parse("dag { A [exposure] ; B [exposure] ; A -> Y ; B -> Y }"),
+               "More than one node is tagged \\[exposure\\]: A, B")
+  expect_error(dag_parse("dag { X [exposure] -> Y1 [outcome] ; X -> Y2 [outcome] }"),
+               "More than one node is tagged \\[outcome\\]: Y1, Y2")
+  # repeating the tag on the same node is harmless
+  g <- dag_parse("dag { X [exposure] ; X [exposure] -> Y [outcome] }")
+  expect_identical(g$exposure, "X")
+  expect_identical(g$outcome, "Y")
+})

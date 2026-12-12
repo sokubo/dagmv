@@ -9,9 +9,11 @@ dag_dsep(g, x, y, S = character(0))
 \arguments{
 \item{g}{a \code{dagmv_dag} object.}
 
-\item{x, y}{node names.}
+\item{x, y}{two different node names.}
 
-\item{S}{conditioning set (character vector, possibly empty).}
+\item{S}{conditioning set (character vector, possibly empty); it may not
+contain \code{x} or \code{y}, since d-separation is defined for
+disjoint sets.}
 }
 \value{
 Logical: \code{TRUE} if \code{x} and \code{y} are d-separated

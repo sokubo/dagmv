@@ -17,7 +17,9 @@
 #' whitespace (\code{U1 [latent]  Z1 -> X}). Unquoted node names may contain
 #' letters, digits, \code{.} and \code{_}; any other name must be quoted.
 #' Bidirected (\code{<->}) and undirected (\code{--}) edges are not
-#' supported and raise an error, as do self-loops and directed cycles.
+#' supported and raise an error, as do self-loops and directed cycles. At
+#' most one node may be tagged \code{[exposure]} and at most one
+#' \code{[outcome]}.
 #'
 #' @param text character scalar, the DAG description.
 #' @return An object of class \code{"dagmv_dag"}: a list with elements
@@ -50,8 +52,16 @@ dag_parse <- function(text) {
     if (!nzchar(attr_txt)) return(invisible())
     a <- tolower(attr_txt)
     if (grepl("latent|unobserved", a)) latent <<- union(latent, nm)
-    if (grepl("exposure", a)) exposure <<- nm
-    if (grepl("outcome", a))  outcome  <<- nm
+    if (grepl("exposure", a)) {
+      if (!is.na(exposure) && exposure != nm)
+        stop("More than one node is tagged [exposure]: ", exposure, ", ", nm, ".")
+      exposure <<- nm
+    }
+    if (grepl("outcome", a)) {
+      if (!is.na(outcome) && outcome != nm)
+        stop("More than one node is tagged [outcome]: ", outcome, ", ", nm, ".")
+      outcome <<- nm
+    }
     invisible()
   }
 
@@ -206,8 +216,10 @@ dag_descendants <- function(g, v, inclusive = TRUE) {
 #' remove \code{S}, and test connectivity.
 #'
 #' @param g a \code{dagmv_dag} object.
-#' @param x,y node names.
-#' @param S conditioning set (character vector, possibly empty).
+#' @param x,y two different node names.
+#' @param S conditioning set (character vector, possibly empty); it may not
+#'   contain \code{x} or \code{y}, since d-separation is defined for
+#'   disjoint sets.
 #' @return Logical: \code{TRUE} if \code{x} and \code{y} are d-separated
 #'   given \code{S}.
 #' @examples
@@ -216,8 +228,13 @@ dag_descendants <- function(g, v, inclusive = TRUE) {
 #' dag_dsep(g, "X", "Y", "C")   # FALSE: conditioning on the collider opens it
 #' @export
 dag_dsep <- function(g, x, y, S = character(0)) {
+  if (length(x) != 1L || length(y) != 1L)
+    stop("`x` and `y` must be single node names.")
+  if (identical(x, y)) stop("`x` and `y` must be different nodes.")
   S <- unique(as.character(S))
   .check_nodes(g, c(x, y, S), "Node(s)")
+  if (any(c(x, y) %in% S))
+    stop("`S` must not contain `x` or `y`: d-separation is defined for disjoint sets.")
   A <- dag_ancestors(g, unique(c(x, y, S)), inclusive = TRUE)
   E <- g$edges[g$edges[, 1] %in% A & g$edges[, 2] %in% A, , drop = FALSE]
   und <- rbind(E, E[, 2:1, drop = FALSE])

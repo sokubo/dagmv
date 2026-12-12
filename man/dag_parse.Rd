@@ -29,7 +29,9 @@ also be followed by an edge statement on the same line, separated only by
 whitespace (\code{U1 [latent]  Z1 -> X}). Unquoted node names may contain
 letters, digits, \code{.} and \code{_}; any other name must be quoted.
 Bidirected (\code{<->}) and undirected (\code{--}) edges are not
-supported and raise an error, as do self-loops and directed cycles.
+supported and raise an error, as do self-loops and directed cycles. At
+most one node may be tagged \code{[exposure]} and at most one
+\code{[outcome]}.
 }
 \examples{
 g <- dag_parse("dag { U [latent] ; U -> Z ; Z -> X ; U -> Y ; X -> Y }")
