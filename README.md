@@ -1,5 +1,7 @@
 # dagmv: causally disciplined multiverse analysis
 
+[![R-CMD-check](https://github.com/sokubo/dagmv/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/sokubo/dagmv/actions/workflows/R-CMD-check.yaml)
+
 Multiverse and specification-curve analyses pool model specifications
 that are causally incompatible. Some control sets identify the declared
 causal effect; others condition on mediators or colliders and identify
@@ -127,6 +129,14 @@ itself:
 ```r
 citation("dagmv")
 ```
+
+## Getting help and contributing
+
+Questions, bug reports and feature requests go to the
+[issue tracker](https://github.com/sokubo/dagmv/issues); `SUPPORT.md`
+says what to include and what to expect. Contributions are welcome under
+`CONTRIBUTING.md` and the code of conduct in `CODE_OF_CONDUCT.md`. Each
+release is described in `NEWS.md`.
 
 ## License
 

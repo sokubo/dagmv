@@ -6,3 +6,7 @@
 ^fig1_multiverse_by_dag\.png$
 ^.*\.Rcheck$
 ^.*\.tar\.gz$
+^CODE_OF_CONDUCT\.md$
+^SUPPORT\.md$
+^CITATION\.cff$
+(^|/)\.DS_Store$

@@ -4,3 +4,4 @@
 *.tar.gz
 *.Rcheck/
 inst/doc
+.DS_Store

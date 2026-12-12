@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use dagmv, please cite the package and the methods paper that it accompanies (citation(\"dagmv\") in R)."
+type: software
+title: "dagmv: Causally Disciplined Multiverse Analysis"
+authors:
+  - family-names: Okubo
+    given-names: Shoki
+    orcid: "https://orcid.org/0009-0007-6925-5174"
+    affiliation: "Toyo University"
+version: "0.1.4"
+date-released: "2026-12-07"
+license: MIT
+repository-code: "https://github.com/sokubo/dagmv"
+keywords:
+  - multiverse analysis
+  - specification curve analysis
+  - model robustness
+  - causal inference
+  - directed acyclic graphs
+  - R
+references:
+  - type: article
+    title: "A Multiverse of Good and Bad Controls: Candidate Causal Graphs for Interpreting Model Robustness Analysis"
+    authors:
+      - family-names: Okubo
+        given-names: Shoki
+    year: 2026
+    doi: "10.48550/arXiv.2609.16618"
+    url: "https://arxiv.org/abs/2609.16618"
