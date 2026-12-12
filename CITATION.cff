@@ -8,7 +8,7 @@ authors:
     orcid: "https://orcid.org/0009-0007-6925-5174"
     affiliation: "Toyo University"
 version: "0.1.4"
-date-released: "2026-12-07"
+date-released: "2026-12-12"
 license: MIT
 repository-code: "https://github.com/sokubo/dagmv"
 keywords:

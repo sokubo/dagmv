@@ -1,3 +1,40 @@
+# dagmv 0.1.4 (2026-12-12)
+
+Maintenance release: four corrections found by auditing edge cases, a cap
+on the size of the candidate pool, and files that say how to get help and
+how to contribute. Results computed with 0.1.3 that contain no missing
+estimate and no logical exposure are unchanged.
+
+## Bug fixes
+
+* `mv_run()` reported `NA` for every specification when the exposure was a
+  logical column, which the documentation allows, because R names the
+  coefficient of a logical term `<exposure>TRUE`. A logical exposure is now
+  coded 0/1 before fitting, in all three engines.
+* In `mv_decompose()`, a single missing estimate (a failed or aliased fit,
+  which `mv_run()` records as `NA`) turned the metrics of its world, and
+  with them the whole decomposition, into `NA`, and the print method then
+  said that no candidate DAG had an admissible specification.
+  Specifications without an estimate are now excluded from every metric
+  and from the decomposition, with a warning, and counted (`n_missing`,
+  `n_missing_total`). An identified world whose admissible fits all failed
+  is listed in `no_estimate`, not in `unidentified`.
+* `dag_dsep()` returned `TRUE` for a node and itself and accepted a
+  conditioning set containing `x` or `y`. Both are now errors, since
+  d-separation is defined for disjoint sets. The adjustment functions never
+  made such calls.
+* `dag_parse()` kept the last of several `[exposure]` (or `[outcome]`) tags
+  without a word. More than one tagged node is now an error.
+
+## Other changes
+
+* `mv_specs()`, `mv_classify()` and `mv_run()` refuse a pool of more than
+  20 candidate controls (over 2^20 specifications) before enumerating it.
+  The option `dagmv.max_controls` raises the limit, up to 30.
+* New `SUPPORT.md`, `CODE_OF_CONDUCT.md`, issue and pull-request templates
+  and `CITATION.cff`. The README points to them and shows the status of the
+  checks.
+
 # dagmv 0.1.3 (2026-09-13)
 
 * The printed decomposition now labels the within-world component
