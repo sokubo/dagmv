@@ -218,3 +218,53 @@ test_that("a logical exposure is coded 0/1, so its coefficient is reported", {
   expect_equal(mv_lgl$fits$estimate[2],
                unname(stats::coef(stats::lm(Y ~ X + Z, d))["X"]))
 })
+
+test_that("specifications without an estimate are excluded and counted", {
+  # before 0.1.4 one NA estimate turned the world's metrics, and with them
+  # the whole decomposition, into NA, and the print method then blamed the
+  # graphs ("no candidate DAG has an admissible specification")
+  fits <- data.frame(estimate = c(1, NA, 3, 10, 20), se = c(1, 1, 1, 2, 2),
+                     A = c(TRUE, TRUE, TRUE, FALSE, FALSE),
+                     B = c(FALSE, FALSE, FALSE, TRUE, TRUE))
+  expect_warning(dec <- mv_decompose(fits, dag_cols = c("A", "B")),
+                 "1 specification\\(s\\) without an estimate")
+  expect_identical(dec$per_dag$n_specs, c(2L, 2L))
+  expect_identical(dec$n_missing, c(A = 1L, B = 0L))
+  expect_identical(dec$n_missing_total, 1L)
+  expect_equal(dec$per_dag$mean, c(2, 15))
+  expect_equal(dec$var_within, (1 + 25) / 2)
+  expect_equal(dec$var_between, 42.25)
+  expect_equal(dec$naive$n_specs, 4L)
+  expect_equal(dec$naive$mean, 8.5)
+  expect_output(print(dec), "1 specification without an estimate")
+  # no missing estimate: no warning, nothing counted
+  fits$estimate[2] <- 2
+  expect_silent(dec0 <- mv_decompose(fits, dag_cols = c("A", "B")))
+  expect_identical(dec0$n_missing_total, 0L)
+})
+
+test_that("an identified world whose admissible fits all failed is not called unidentified", {
+  fits <- data.frame(estimate = c(NA, 10, 20), se = c(NA, 2, 2),
+                     A = c(TRUE, FALSE, FALSE), B = c(FALSE, TRUE, TRUE),
+                     C = c(FALSE, FALSE, FALSE))
+  dec <- suppressWarnings(mv_decompose(fits, dag_cols = c("A", "B", "C")))
+  expect_identical(dec$unidentified, "C")
+  expect_identical(dec$no_estimate, "A")
+  expect_identical(dec$identified, c(A = TRUE, B = TRUE, C = FALSE))
+  expect_equal(dec$weights_used, c(A = 0, B = 1, C = 0))
+  expect_equal(dec$var_between, 0)
+  expect_output(print(dec), "Identified, but no admissible specification has an estimate.*A")
+  expect_output(print(dec), "renormalised over the 1 estimable world\\.")
+  # every admissible fit failed: the decomposition is undefined, for that reason
+  fits_na <- data.frame(estimate = c(NA, 10), se = c(NA, 2),
+                        A = c(TRUE, FALSE), C = c(FALSE, FALSE))
+  w <- character(0)
+  dec_na <- withCallingHandlers(mv_decompose(fits_na, dag_cols = c("A", "C")),
+                                warning = function(cnd) {
+                                  w <<- c(w, conditionMessage(cnd))
+                                  invokeRestart("muffleWarning")
+                                })
+  expect_true(any(grepl("No admissible specification has an estimate", w)))
+  expect_true(any(grepl("without an estimate \\(failed or aliased fit\\)", w)))
+  expect_output(print(dec_na), "undefined: no admissible specification has an estimate")
+})

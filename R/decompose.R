@@ -34,6 +34,15 @@
 #' weights are renormalised over the identified worlds
 #' (\code{weights_used}). The print method reports this.
 #'
+#' A specification without an estimate (a failed or aliased fit, which
+#' \code{\link{mv_run}} records as \code{NA}) carries no information about
+#' the effect. It is excluded from every metric, per world and pooled, and
+#' from the decomposition, with a warning; \code{n_missing} counts these
+#' specifications per world. An identified world whose admissible
+#' specifications all lack an estimate is listed in \code{no_estimate}
+#' rather than in \code{unidentified}, and is excluded from the
+#' decomposition in the same way.
+#'
 #' @param mv a \code{dagmv_mv} object from \code{\link{mv_run}}, or a
 #'   data.frame of stacked fits with columns \code{estimate}, \code{se},
 #'   optionally \code{p}, and one logical validity column per DAG (named in
@@ -45,14 +54,19 @@
 #'   logical validity columns (one per DAG).
 #' @return An object of class \code{"dagmv_decomp"}: a list with elements
 #'   \code{per_dag} (data.frame: \code{dag, n_specs, mean, sd_model,
-#'   mean_se, sign_stab, sig_rate, robust_ratio}), \code{naive},
+#'   mean_se, sign_stab, sig_rate, robust_ratio}; \code{n_specs} counts the
+#'   admissible specifications with an estimate), \code{naive},
 #'   \code{weights} (as supplied, normalised over all worlds),
 #'   \code{weights_used} (renormalised over identified worlds),
 #'   \code{equal_weights}, \code{identified} (named logical),
-#'   \code{unidentified} (character), \code{single_spec} (worlds with
-#'   exactly one admissible specification, whose within-world variance is
-#'   mechanically 0), \code{grand_mean}, \code{var_within},
-#'   \code{var_between}, \code{var_total} and \code{share_between}.
+#'   \code{unidentified} (character), \code{no_estimate} (character:
+#'   identified worlds without any estimate), \code{n_missing} (named
+#'   integer: admissible specifications without an estimate, per world),
+#'   \code{n_missing_total} (specifications without an estimate),
+#'   \code{single_spec} (worlds with exactly one admissible specification,
+#'   whose within-world variance is mechanically 0), \code{grand_mean},
+#'   \code{var_within}, \code{var_between}, \code{var_total} and
+#'   \code{share_between}.
 #' @references
 #' Young, C. and Holsteen, K. (2017). Model uncertainty and robustness: a
 #' computational framework for multimodel analysis. \emph{Sociological
@@ -85,6 +99,12 @@ mv_decompose <- function(mv, weights = NULL, dag_cols = NULL) {
   for (v in c("estimate", "se"))
     if (is.null(fits[[v]])) stop("`mv` must provide a column '", v, "'.")
   if (is.null(fits[["p"]])) fits$p <- NA_real_   # sig_rate then reports NA
+  # A specification without an estimate (failed or aliased fit) is left out
+  # of every metric and of the decomposition, and counted.
+  miss <- is.na(fits$estimate) | is.na(fits$se)
+  if (any(miss))
+    warning(sum(miss), " specification(s) without an estimate (failed or aliased fit) ",
+            "excluded from the metrics and the decomposition.")
   G <- colnames(validity)
   if (is.null(G) || !length(G)) stop("No DAG validity columns found.")
   equal_weights <- is.null(weights)
@@ -106,10 +126,11 @@ mv_decompose <- function(mv, weights = NULL, dag_cols = NULL) {
     stop("`weights` must be non-negative and sum to a positive number.")
   weights <- weights / sum(weights)
 
+  use <- validity & !miss
   per_dag <- do.call(rbind, lapply(G, function(g) {
-    e <- fits$estimate[validity[, g]]
-    se <- fits$se[validity[, g]]
-    p <- fits$p[validity[, g]]
+    e <- fits$estimate[use[, g]]
+    se <- fits$se[use[, g]]
+    p <- fits$p[use[, g]]
     if (!length(e))
       return(data.frame(dag = g, n_specs = 0L, mean = NA_real_,
                         sd_model = NA_real_, mean_se = NA_real_,
@@ -127,14 +148,20 @@ mv_decompose <- function(mv, weights = NULL, dag_cols = NULL) {
     )
   }))
 
-  identified <- setNames(per_dag$n_specs > 0, per_dag$dag)
+  n_missing <- setNames(as.integer(colSums(validity & miss)), G)
+  identified <- setNames(per_dag$n_specs + n_missing > 0, per_dag$dag)
   unidentified <- per_dag$dag[!identified]
+  no_estimate <- per_dag$dag[identified & per_dag$n_specs == 0]
   single_spec <- per_dag$dag[per_dag$n_specs == 1]
-  ok <- identified
+  ok <- setNames(per_dag$n_specs > 0, per_dag$dag)
 
   if (!any(ok)) {
-    warning("No candidate DAG has an admissible specification within the ",
-            "candidate pool; the decomposition is undefined.")
+    if (any(identified))
+      warning("No admissible specification has an estimate; the decomposition ",
+              "is undefined.")
+    else
+      warning("No candidate DAG has an admissible specification within the ",
+              "candidate pool; the decomposition is undefined.")
     weights_used <- setNames(rep(NA_real_, length(G)), G)
     grand <- within <- between <- total <- NA_real_
   } else {
@@ -145,7 +172,7 @@ mv_decompose <- function(mv, weights = NULL, dag_cols = NULL) {
     weights_used <- setNames(rep(0, length(G)), G); weights_used[names(w)] <- w
     mu_g <- per_dag$mean[ok]
     v_within_g <- vapply(per_dag$dag[ok], function(g) {
-      e <- fits$estimate[validity[, g]]
+      e <- fits$estimate[use[, g]]
       if (length(e) > 1) var(e) * (length(e) - 1) / length(e) else 0
     }, 0)
     grand <- sum(w * mu_g)
@@ -155,7 +182,7 @@ mv_decompose <- function(mv, weights = NULL, dag_cols = NULL) {
   }
 
   # naive (Young-Holsteen style, all specifications pooled)
-  e_all <- fits$estimate; se_all <- fits$se; p_all <- fits$p
+  e_all <- fits$estimate[!miss]; se_all <- fits$se[!miss]; p_all <- fits$p[!miss]
   mu_n <- mean(e_all); sd_n <- if (length(e_all) > 1) stats::sd(e_all) else 0
   naive <- data.frame(
     n_specs = length(e_all), mean = mu_n, sd_model = sd_n,
@@ -167,7 +194,8 @@ mv_decompose <- function(mv, weights = NULL, dag_cols = NULL) {
   structure(list(per_dag = per_dag, naive = naive, weights = weights,
                  weights_used = weights_used, equal_weights = equal_weights,
                  identified = identified, unidentified = unidentified,
-                 single_spec = single_spec,
+                 no_estimate = no_estimate, n_missing = n_missing,
+                 n_missing_total = sum(miss), single_spec = single_spec,
                  grand_mean = grand, var_within = within,
                  var_between = between, var_total = total,
                  share_between = if (isTRUE(total > 0)) between / total else NA_real_),
@@ -183,15 +211,28 @@ print.dagmv_decomp <- function(x, digits = 3, ...) {
   pd <- x$per_dag; pd[, -1] <- round(pd[, -1], digits)
   print(pd, row.names = FALSE)
   n_id <- sum(x$identified)
+  n_used <- sum(x$per_dag$n_specs > 0)
+  no_est <- if (is.null(x$no_estimate)) character(0) else x$no_estimate
   if (length(x$unidentified)) {
     cat(sprintf(paste0("\nNot identified by adjustment (no admissible subset of ",
                        "the candidate pool): %s\n  These worlds are kept above ",
                        "with n_specs = 0 and excluded from the decomposition; ",
-                       "world weights are renormalised over the %d identified ",
+                       "world weights are renormalised over the %d %s ",
                        "world%s.\n"),
-                paste(x$unidentified, collapse = "; "), n_id,
-                if (n_id == 1) "" else "s"))
+                paste(x$unidentified, collapse = "; "), n_used,
+                if (length(no_est)) "estimable" else "identified",
+                if (n_used == 1) "" else "s"))
   }
+  if (length(no_est))
+    cat(sprintf(paste0("\nIdentified, but no admissible specification has an ",
+                       "estimate (failed or aliased fits): %s\n  These worlds ",
+                       "are kept above with n_specs = 0 and excluded from the ",
+                       "decomposition.\n"), paste(no_est, collapse = "; ")))
+  if (isTRUE(x$n_missing_total > 0))
+    cat(sprintf(paste0("\n%d specification%s without an estimate (failed or aliased ",
+                       "fit) %s excluded from every metric above.\n"),
+                x$n_missing_total, if (x$n_missing_total == 1) "" else "s",
+                if (x$n_missing_total == 1) "is" else "are"))
   cat("\nDecomposition of multiverse variance (DAG-weighted):\n")
   if (isTRUE(x$equal_weights)) {
     cat(sprintf("  world weights: equal (1/%d each; pass `weights` to override)\n",
@@ -201,12 +242,16 @@ print.dagmv_decomp <- function(x, digits = 3, ...) {
         paste(sprintf("%s = %.3f", names(x$weights), x$weights), collapse = ", "),
         "\n")
   }
-  if (length(x$unidentified) && n_id > 0)
-    cat("  weights used (identified worlds):",
-        paste(sprintf("%s = %.3f", names(x$weights_used)[x$identified],
-                      x$weights_used[x$identified]), collapse = ", "), "\n")
+  used <- x$per_dag$n_specs > 0
+  if ((length(x$unidentified) || length(no_est)) && n_used > 0)
+    cat(sprintf("  weights used (%s worlds):", if (length(no_est)) "estimable" else "identified"),
+        paste(sprintf("%s = %.3f", names(x$weights_used)[used],
+                      x$weights_used[used]), collapse = ", "), "\n")
   if (is.na(x$var_total)) {
-    cat("  (undefined: no candidate DAG has an admissible specification)\n")
+    if (n_id > 0)
+      cat("  (undefined: no admissible specification has an estimate)\n")
+    else
+      cat("  (undefined: no candidate DAG has an admissible specification)\n")
     return(invisible(x))
   }
   cat(sprintf("  total   = %.5f\n", x$var_total))

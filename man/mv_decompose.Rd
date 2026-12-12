@@ -22,14 +22,19 @@ logical validity columns (one per DAG).}
 \value{
 An object of class \code{"dagmv_decomp"}: a list with elements
   \code{per_dag} (data.frame: \code{dag, n_specs, mean, sd_model,
-  mean_se, sign_stab, sig_rate, robust_ratio}), \code{naive},
+  mean_se, sign_stab, sig_rate, robust_ratio}; \code{n_specs} counts the
+  admissible specifications with an estimate), \code{naive},
   \code{weights} (as supplied, normalised over all worlds),
   \code{weights_used} (renormalised over identified worlds),
   \code{equal_weights}, \code{identified} (named logical),
-  \code{unidentified} (character), \code{single_spec} (worlds with
-  exactly one admissible specification, whose within-world variance is
-  mechanically 0), \code{grand_mean}, \code{var_within},
-  \code{var_between}, \code{var_total} and \code{share_between}.
+  \code{unidentified} (character), \code{no_estimate} (character:
+  identified worlds without any estimate), \code{n_missing} (named
+  integer: admissible specifications without an estimate, per world),
+  \code{n_missing_total} (specifications without an estimate),
+  \code{single_spec} (worlds with exactly one admissible specification,
+  whose within-world variance is mechanically 0), \code{grand_mean},
+  \code{var_within}, \code{var_between}, \code{var_total} and
+  \code{share_between}.
 }
 \description{
 Each candidate DAG \eqn{g} receives a weight \eqn{w_g} (equal by
@@ -62,6 +67,15 @@ is not identified by adjustment within the candidate pool) is kept in
 in \code{unidentified}, and is excluded from the decomposition, whose
 weights are renormalised over the identified worlds
 (\code{weights_used}). The print method reports this.
+
+A specification without an estimate (a failed or aliased fit, which
+\code{\link{mv_run}} records as \code{NA}) carries no information about
+the effect. It is excluded from every metric, per world and pooled, and
+from the decomposition, with a warning; \code{n_missing} counts these
+specifications per world. An identified world whose admissible
+specifications all lack an estimate is listed in \code{no_estimate}
+rather than in \code{unidentified}, and is excluded from the
+decomposition in the same way.
 }
 \examples{
 # a hand-checkable input: two worlds, two admissible specifications each
