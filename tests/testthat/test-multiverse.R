@@ -200,3 +200,21 @@ test_that("fixed terms outside the graph are named in a message, not ignored sil
   set.seed(1); d <- data.frame(Z = rnorm(50)); d$X <- d$Z + rnorm(50); d$Y <- d$X + d$Z + rnorm(50); d$W2 <- rnorm(50)
   expect_message(mv_run(d, "Y", "X", "Z", list(g = g), fixed = "W2"), "not nodes of any candidate graph: W2")
 })
+
+test_that("a logical exposure is coded 0/1, so its coefficient is reported", {
+  # R names the coefficient of a logical term "XTRUE"; before 0.1.4 the
+  # estimate of a logical exposure was therefore recorded as NA.
+  set.seed(2)
+  n <- 300
+  Z <- stats::rnorm(n); X <- (0.8 * Z + stats::rnorm(n)) > 0
+  Y <- 1 * X + 0.7 * Z + stats::rnorm(n)
+  d <- data.frame(Y, X, Z)
+  g <- "dag { Z -> X ; Z -> Y ; X -> Y }"
+  mv_lgl <- mv_run(d, "Y", "X", "Z", list(G = g))
+  expect_false(anyNA(mv_lgl$fits$estimate))
+  d$X <- as.numeric(d$X)
+  mv_num <- mv_run(d, "Y", "X", "Z", list(G = g))
+  expect_equal(mv_lgl$fits, mv_num$fits)
+  expect_equal(mv_lgl$fits$estimate[2],
+               unname(stats::coef(stats::lm(Y ~ X + Z, d))["X"]))
+})

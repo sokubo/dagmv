@@ -152,7 +152,8 @@ mv_classify <- function(g, controls, exposure = g$exposure, outcome = g$outcome,
 #' fails is recorded as \code{NA}); \code{"feols"} fits a fixed-effects
 #' regression with \code{fixest::feols}, with the fixed-effects part given
 #' in \code{fe}. In every engine the reported coefficient is that of
-#' \code{exposure}, which must therefore be a numeric or logical column.
+#' \code{exposure}, which must therefore be a numeric or logical column; a
+#' logical exposure is coded 0/1 before fitting.
 #'
 #' Rows with a missing value in any variable used by any specification
 #' (outcome, exposure, controls, fixed terms, fixed effects) are dropped
@@ -221,6 +222,9 @@ mv_run <- function(data, outcome, exposure, controls, dags,
   if (!(is.numeric(data[[exposure]]) || is.logical(data[[exposure]])))
     stop("`", exposure, "` must be a numeric or logical column (one coefficient); ",
          "recode a factor exposure as 0/1.")
+  # A logical term gets a coefficient named "<exposure>TRUE"; coded 0/1, the
+  # exposure keeps its own name in every engine's coefficient table.
+  if (is.logical(data[[exposure]])) data[[exposure]] <- as.numeric(data[[exposure]])
   cc <- complete.cases(data[, vars, drop = FALSE])
   if (!all(cc)) {
     message("dagmv: dropping ", sum(!cc), " of ", nrow(data),

@@ -61,7 +61,8 @@ binomial regression with \code{MASS::glm.nb} (a specification whose fit
 fails is recorded as \code{NA}); \code{"feols"} fits a fixed-effects
 regression with \code{fixest::feols}, with the fixed-effects part given
 in \code{fe}. In every engine the reported coefficient is that of
-\code{exposure}, which must therefore be a numeric or logical column.
+\code{exposure}, which must therefore be a numeric or logical column; a
+logical exposure is coded 0/1 before fitting.
 
 Rows with a missing value in any variable used by any specification
 (outcome, exposure, controls, fixed terms, fixed effects) are dropped
